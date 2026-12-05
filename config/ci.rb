@@ -1,19 +1,13 @@
-# Run using bin/ci
+# Run using bin/ci. Mirrors .github/workflows/ci.yml so a green local run
+# predicts a green PR.
 
 CI.run do
   step "Setup", "bin/setup"
 
   step "Style: Ruby", "bin/rubocop"
+  step "Tests: RSpec", "bundle exec rspec"
 
-  step "Security: Gem audit", "bin/bundler-audit"
-  step "Security: Brakeman code analysis", "bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error"
-
-
-  # Optional: set a green GitHub commit status to unblock PR merge.
-  # Requires the `gh` CLI and `gh extension install basecamp/gh-signoff`.
-  # if success?
-  #   step "Signoff: All systems go. Ready for merge and deploy.", "gh signoff"
-  # else
-  #   failure "Signoff: CI failed. Do not merge or deploy.", "Fix the issues and try again."
-  # end
+  step "Style: TypeScript", "npm --prefix frontend run lint"
+  step "Types: tsc", "npm --prefix frontend run typecheck"
+  step "Tests: Vitest", "npm --prefix frontend test"
 end

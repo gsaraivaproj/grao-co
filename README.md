@@ -1,5 +1,7 @@
 # Grão & Co.
 
+[![CI](https://github.com/gsaraivaproj/grao-co/actions/workflows/ci.yml/badge.svg)](https://github.com/gsaraivaproj/grao-co/actions/workflows/ci.yml)
+
 A small specialty coffee shop: browse single-origin beans, pick a grind and a bag size, and pay with Stripe (test mode).
 
 Rails 8 API + React/TypeScript. Work is tracked as one GitHub issue per pull request.
@@ -31,4 +33,7 @@ Everything environment-specific comes from environment variables; nothing secret
 ```sh
 bundle exec rspec            # backend
 npm --prefix frontend test   # frontend (Vitest + Testing Library + MSW)
+bin/ci                       # every check CI runs: RuboCop, RSpec, ESLint, tsc, Vitest
 ```
+
+Every pull request runs the same checks in GitHub Actions; a red check blocks the merge.
