@@ -41,8 +41,10 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
-      - name: Prepare the database
-        run: bin/rails db:prepare
+      # db:schema:load, not db:prepare: prepare also runs the seeds on a new
+      # database, and specs expect to start from empty tables.
+      - name: Load the schema
+        run: bin/rails db:create db:schema:load
       - name: Run specs
         run: bundle exec rspec
 
