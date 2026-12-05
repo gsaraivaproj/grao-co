@@ -10,9 +10,27 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_181127) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_182338) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "cart_items", force: :cascade do |t|
+    t.bigint "cart_id", null: false
+    t.bigint "variant_id", null: false
+    t.integer "quantity", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cart_id", "variant_id"], name: "index_cart_items_on_cart_id_and_variant_id", unique: true
+    t.index ["variant_id"], name: "index_cart_items_on_variant_id"
+    t.check_constraint "quantity > 0", name: "cart_items_quantity_positive"
+  end
+
+  create_table "carts", force: :cascade do |t|
+    t.string "token", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token"], name: "index_carts_on_token", unique: true
+  end
 
   create_table "products", force: :cascade do |t|
     t.string "name", null: false
@@ -48,5 +66,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_181127) do
     t.check_constraint "weight_grams > 0", name: "variants_weight_positive"
   end
 
+  add_foreign_key "cart_items", "carts", on_delete: :cascade
+  add_foreign_key "cart_items", "variants", on_delete: :restrict
   add_foreign_key "variants", "products", on_delete: :restrict
 end
