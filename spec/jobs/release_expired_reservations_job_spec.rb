@@ -28,6 +28,53 @@ RSpec.describe ReleaseExpiredReservationsJob do
     expect(variant.reload.stock).to eq(10)
   end
 
+  describe "with orders" do
+    it "expires an unpaid order: cancels its PaymentIntent, then gives the stock back" do
+      order = create(:order, :expiring, lines: { variant => 3 }, stripe_payment_intent_id: "pi_abandoned")
+      cancel = stub_cancel_payment_intent("pi_abandoned")
+
+      travel 2.minutes do
+        described_class.perform_now
+      end
+
+      expect(cancel).to have_been_requested.once
+      expect(order.reload.status).to eq("expired")
+      expect(variant.reload.stock).to eq(10)
+    end
+
+    it "keeps the stock of an order whose payment Stripe says already succeeded" do
+      order = create(:order, :expiring, lines: { variant => 3 }, stripe_payment_intent_id: "pi_just_paid")
+      stub_cancel_payment_intent_refused("pi_just_paid", status: "succeeded")
+
+      travel 2.minutes do
+        described_class.perform_now
+      end
+
+      expect(order.reload.status).to eq("awaiting_payment")
+      expect(variant.reload.stock).to eq(7)
+    end
+
+    it "skips an order while Stripe is unreachable and expires it on a later run" do
+      order = create(:order, :expiring, lines: { variant => 3 }, stripe_payment_intent_id: "pi_later")
+      other = create(:order, :expiring, lines: { variant => 1 }, stripe_payment_intent_id: "pi_other")
+      stub_stripe_down(:post, "/payment_intents/pi_later/cancel")
+      stub_cancel_payment_intent("pi_other")
+
+      travel 2.minutes do
+        described_class.perform_now
+      end
+      expect(order.reload.status).to eq("awaiting_payment")
+      expect(other.reload.status).to eq("expired")
+
+      stub_cancel_payment_intent("pi_later")
+      travel 3.minutes do
+        described_class.perform_now
+      end
+      expect(order.reload.status).to eq("expired")
+      expect(variant.reload.stock).to eq(10)
+    end
+  end
+
   it "is scheduled every minute in development and production" do
     %w[development production].each do |env|
       task = Rails.application.config_for(:recurring, env:).fetch(:release_expired_reservations)

@@ -71,6 +71,19 @@ class Order < ApplicationRecord
     moved
   end
 
+  # Ends an unpaid order whose reservation ran out: the PaymentIntent is
+  # cancelled first, so the buyer cannot pay for stock that went back on the
+  # shelf. If Stripe says the payment already went through (or is still
+  # processing), the order is left alone and the webhook settles it.
+  def expire!
+    return false unless can_transition_to?("expired")
+
+    if stripe_payment_intent_id
+      return false unless PaymentGateway.cancel_payment_intent(stripe_payment_intent_id) == "canceled"
+    end
+    self.class.transaction { transition_to!("expired") && reservation.release! }
+  end
+
   private
 
   def status_not_changed_directly

@@ -109,6 +109,45 @@ RSpec.describe Order do
     end
   end
 
+  describe "#expire!" do
+    it "cancels the PaymentIntent, then gives the stock back" do
+      variant = create(:variant, stock: 5)
+      order = create(:order, lines: { variant => 2 }, stripe_payment_intent_id: "pi_late")
+      cancel = stub_cancel_payment_intent("pi_late")
+
+      expect(order.expire!).to be(true)
+
+      expect(cancel).to have_been_requested.once
+      expect(order.status).to eq("expired")
+      expect(variant.reload.stock).to eq(5)
+    end
+
+    it "leaves the order alone when Stripe says the payment already went through" do
+      variant = create(:variant, stock: 5)
+      order = create(:order, lines: { variant => 2 }, stripe_payment_intent_id: "pi_paid")
+      stub_cancel_payment_intent_refused("pi_paid", status: "succeeded")
+
+      expect(order.expire!).to be(false)
+
+      expect(order.reload.status).to eq("awaiting_payment")
+      expect(variant.reload.stock).to eq(3)
+      expect(order.reservation).to be_active
+    end
+
+    it "expires a pending order (no PaymentIntent yet) without calling Stripe" do
+      order = create(:order, :pending)
+
+      expect(order.expire!).to be(true)
+      expect(order.reservation.reload.released_at).to be_present
+    end
+
+    it "does nothing for a paid order" do
+      order = create(:order, status: "paid")
+
+      expect(order.expire!).to be(false)
+    end
+  end
+
   describe "database constraints" do
     it "rejects a total that does not add up" do
       order = create(:order)
