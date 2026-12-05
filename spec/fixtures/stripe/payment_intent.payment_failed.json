@@ -1,0 +1,47 @@
+{
+  "id": "__EVENT_ID__",
+  "object": "event",
+  "api_version": "2026-11-18.endive",
+  "created": __CREATED__,
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": { "id": "req_test_decline", "idempotency_key": null },
+  "type": "payment_intent.payment_failed",
+  "data": {
+    "object": {
+      "id": "__PAYMENT_INTENT__",
+      "object": "payment_intent",
+      "amount": 8290,
+      "currency": "eur",
+      "status": "requires_payment_method",
+      "payment_method": null,
+      "last_payment_error": {
+        "type": "card_error",
+        "code": "card_declined",
+        "decline_code": "generic_decline",
+        "message": "Your card was declined.",
+        "payment_method": {
+          "id": "pm_test_declined",
+          "object": "payment_method",
+          "type": "card",
+          "billing_details": {
+            "name": "Ana Ribeiro",
+            "email": "ana@example.com",
+            "phone": null,
+            "address": { "line1": "Rua das Flores 12", "city": "Porto", "postal_code": "4050-262", "country": "PT" }
+          },
+          "card": {
+            "brand": "visa",
+            "last4": "0002",
+            "exp_month": 12,
+            "exp_year": 2030,
+            "fingerprint": "fp_test_declined",
+            "funding": "credit",
+            "country": "US"
+          }
+        }
+      },
+      "metadata": { "order_id": "1" }
+    }
+  }
+}
