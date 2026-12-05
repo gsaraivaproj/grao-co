@@ -129,6 +129,15 @@ function OpenDrawer({ onClose }: { onClose: () => void }) {
               </span>
             </div>
             <p className="mt-1 text-sm text-stone-600">Shipping is calculated at checkout.</p>
+            {cart.cart.items.every((item) => item.available) ? (
+              <Link to="/checkout" className="btn-primary mt-4 w-full" onClick={onClose}>
+                Checkout
+              </Link>
+            ) : (
+              <p className="mt-4 text-sm font-medium text-red-700">
+                Fix the lines marked above to check out.
+              </p>
+            )}
           </div>
         )}
       </div>

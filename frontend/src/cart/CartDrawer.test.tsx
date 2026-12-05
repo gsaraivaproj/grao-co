@@ -130,6 +130,30 @@ describe('Cart drawer', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('leads to checkout', async () => {
+    const { backend, variant } = setup()
+    backend.seed(variant(0).id, 3)
+    const { user, location } = renderApp('/')
+    const drawer = await openCart(user, 3)
+
+    await user.click(within(drawer).getByRole('link', { name: 'Checkout' }))
+
+    expect(location()).toBe('/checkout')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('offers no checkout while a line has run out, and says what to fix', async () => {
+    const { backend, variant } = setup()
+    backend.seed(variant(0).id, 3)
+    backend.setStock(variant(0).id, 2)
+    const { user } = renderApp('/')
+
+    const drawer = await openCart(user, 3)
+
+    expect(within(drawer).queryByRole('link', { name: 'Checkout' })).toBeNull()
+    expect(within(drawer).getByText('Fix the lines marked above to check out.')).toBeInTheDocument()
+  })
+
   it('closes with Escape and gives focus back to the cart button', async () => {
     setup()
     const { user } = renderApp('/')

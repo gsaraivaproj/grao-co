@@ -1,4 +1,5 @@
 import type { Product, ProductPage, ProductSummary, Variant } from '../api/catalog'
+import type { Order } from '../api/orders'
 
 export const huilaSummary: ProductSummary = {
   id: 1,
@@ -84,4 +85,44 @@ export const huila: Product = {
     variant('filter', 1000, 4900, 12),
     variant('espresso', 1000, 4900, 0),
   ],
+}
+
+/** An order as GET /api/orders/:token returns it, waiting for the webhook. */
+export function orderFixture(overrides: Partial<Order> = {}): Order {
+  return {
+    token: 'tok_4mZp9QeVxB2nH7sKcW1yR8tJdL5fG3aU',
+    status: 'awaiting_payment',
+    email: 'ana@example.com',
+    shipping: {
+      name: 'Ana Ribeiro',
+      line1: 'Rua das Flores 12',
+      line2: '3.º esq.',
+      city: 'Porto',
+      postalCode: '4050-262',
+      country: 'PT',
+    },
+    items: [
+      {
+        productName: 'Huila Pitalito',
+        productSlug: 'huila-pitalito',
+        imageUrl: '/artwork/huila-pitalito.svg',
+        sku: 'HUI-whole_bean-250',
+        grind: 'whole_bean',
+        weightGrams: 250,
+        unitPriceCents: 1450,
+        quantity: 2,
+        lineTotalCents: 2900,
+      },
+    ],
+    subtotalCents: 2900,
+    shippingCents: 490,
+    totalCents: 3390,
+    currency: 'eur',
+    payment: null,
+    failureMessage: null,
+    reservedUntil: '2026-12-06T14:32:00Z',
+    placedAt: '2026-12-06T14:17:00Z',
+    paidAt: null,
+    ...overrides,
+  }
 }
