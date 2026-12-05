@@ -4,9 +4,11 @@ import { Link, useParams } from 'react-router'
 import { fetchProduct, type Product } from '../api/catalog'
 import { isNotFound } from '../api/client'
 import { LoadError, Loading } from '../components/StatusMessages'
+import { useCartDrawer } from '../cart/CartDrawerContext'
+import { useAddToCart } from '../cart/useCart'
 import { VariantPicker } from '../components/VariantPicker'
 import { roastLabel } from '../lib/format'
-import { initialChoice, type VariantChoice } from '../lib/variants'
+import { findVariant, initialChoice, type VariantChoice } from '../lib/variants'
 import { NotFoundPage } from './NotFoundPage'
 
 export function ProductPage() {
@@ -35,6 +37,19 @@ function ProductDetails({ product }: { product: Product }) {
   const [choice, setChoice] = useState<VariantChoice | undefined>(() =>
     initialChoice(product.variants),
   )
+  const selected = choice && findVariant(product.variants, choice)
+  const addToCart = useAddToCart()
+  const drawer = useCartDrawer()
+
+  const onAdd = async () => {
+    if (!selected) return
+    try {
+      await addToCart.add(selected.id)
+      drawer.open()
+    } catch {
+      // The error is shown under the button.
+    }
+  }
 
   return (
     <article className="grid gap-10 md:grid-cols-2">
@@ -54,7 +69,35 @@ function ProductDetails({ product }: { product: Product }) {
 
         <div className="mt-8">
           {choice ? (
-            <VariantPicker variants={product.variants} choice={choice} onChange={setChoice} />
+            <>
+              <VariantPicker
+                variants={product.variants}
+                choice={choice}
+                onChange={(next) => {
+                  addToCart.reset()
+                  setChoice(next)
+                }}
+              />
+              <button
+                type="button"
+                className="btn-primary mt-6 w-full sm:w-auto"
+                disabled={!selected?.inStock || addToCart.isAdding}
+                onClick={() => {
+                  void onAdd()
+                }}
+              >
+                {selected?.inStock === false
+                  ? 'Sold out'
+                  : addToCart.isAdding
+                    ? 'Adding…'
+                    : 'Add to cart'}
+              </button>
+              {addToCart.error && (
+                <p role="alert" className="mt-3 text-red-700">
+                  {addToCart.error}
+                </p>
+              )}
+            </>
           ) : (
             <p className="text-stone-700">This coffee is not available right now.</p>
           )}
