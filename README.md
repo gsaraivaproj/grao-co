@@ -25,8 +25,18 @@ Everything environment-specific comes from environment variables; nothing secret
 
 | File | What it holds |
 | --- | --- |
-| `.env.example` | Database connection for Rails |
+| `.env.example` | Database connection and the Stripe secret and webhook keys for Rails |
 | `frontend/.env.example` | `VITE_API_BASE_URL` and the Stripe **publishable** key (public by design) |
+
+## Payments (Stripe test mode)
+
+The shop runs without Stripe keys: the catalog and the cart work, and checkout says payments are not configured. To take test payments, put test-mode keys in `.env` (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`) and `frontend/.env` (`VITE_STRIPE_PUBLISHABLE_KEY`), and forward Stripe's webhooks to the API with the [Stripe CLI](https://docs.stripe.com/stripe-cli):
+
+```sh
+stripe listen --forward-to localhost:3000/api/stripe/webhooks   # prints the whsec_ secret for .env
+```
+
+Orders are only marked paid by those webhooks ([ADR-0003](docs/adr/0003-stripe-webhooks-are-the-source-of-truth.md)).
 
 ## Tests
 
