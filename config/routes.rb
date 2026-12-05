@@ -1,6 +1,10 @@
 Rails.application.routes.draw do
   namespace :api do
     get "health", to: "health#show"
+    resources :products, only: %i[index show]
+
+    # Anything else under /api answers with a JSON 404, never an HTML page.
+    match "*path", to: "errors#not_found", via: :all
   end
 
   # Process liveness for the load balancer; does not touch the database.
