@@ -1,0 +1,32 @@
+# PostgreSQL. Connection settings come from the environment (see .env.example);
+# with none set, Rails uses the local socket and the current OS user.
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  host: <%= ENV.fetch("DB_HOST", nil) %>
+  port: <%= ENV.fetch("DB_PORT", nil) %>
+  username: <%= ENV.fetch("DB_USERNAME", nil) %>
+  password: <%= ENV.fetch("DB_PASSWORD", nil) %>
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+
+development:
+  <<: *default
+  database: grao_co_development
+
+test:
+  <<: *default
+  database: grao_co_test
+
+# Production reads DATABASE_URL, which Rails merges over these settings.
+production:
+  primary: &primary_production
+    <<: *default
+    database: grao_co_production
+  cache:
+    <<: *primary_production
+    database: grao_co_production_cache
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *primary_production
+    database: grao_co_production_queue
+    migrations_paths: db/queue_migrate
