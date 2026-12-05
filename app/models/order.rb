@@ -21,6 +21,10 @@ class Order < ApplicationRecord
   # Where the shop ships to (ISO 3166-1 alpha-2).
   COUNTRIES = %w[PT ES FR DE IE IT NL BE LU AT].freeze
 
+  # The order page's URL. 32 random base58 characters (~187 bits): it cannot
+  # be guessed, and it is the only way to look an order up from outside.
+  has_secure_token :public_token, length: 32
+
   belongs_to :reservation
   belongs_to :cart, optional: true
   has_many :items, -> { order(:id) }, class_name: "OrderItem", dependent: :delete_all, inverse_of: :order

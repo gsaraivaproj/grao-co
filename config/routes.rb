@@ -10,6 +10,7 @@ Rails.application.routes.draw do
     # Orders are created here and only change state through Stripe's webhooks
     # (signed by Stripe) and the expiry sweep: no endpoint cancels or edits one.
     resource :checkout, only: :create
+    resources :orders, only: :show, param: :token
     post "stripe/webhooks", to: "stripe_webhooks#create"
 
     # Anything else under /api answers with a JSON 404, never an HTML page.

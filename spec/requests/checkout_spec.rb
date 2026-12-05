@@ -34,7 +34,7 @@ RSpec.describe "Checkout API" do
       body = response.parsed_body
       expect(body["payment"]).to eq("clientSecret" => "pi_test_1_secret_test")
       expect(body["order"]).to include(
-        "status" => "awaiting_payment", "subtotalCents" => 7800, "shippingCents" => 490,
+        "token" => Order.last.public_token, "status" => "awaiting_payment", "subtotalCents" => 7800, "shippingCents" => 490,
         "totalCents" => 8290, "currency" => "eur"
       )
       expect(body["order"]["items"].map { |item| item.slice("sku", "quantity", "lineTotalCents") }).to eq(
