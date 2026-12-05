@@ -1,0 +1,149 @@
+# The shop's catalog. Prices are in cents and apply to every grind of a bag size.
+# Each coffee has matching artwork at public/artwork/<slug>.svg. `stock` is the
+# starting stock per bag size (default 40 for 250 g and 12 for 1 kg).
+- name: Yirgacheffe Kochere
+  slug: yirgacheffe-kochere
+  sku_code: YRG
+  origin: Ethiopia
+  roast: light
+  tasting_notes: [jasmine, bergamot, lemon zest]
+  price_cents: { 250: 1650, 1000: 5600 }
+  description: >-
+    Grown at around 2,000 metres by smallholders who deliver ripe cherry to the
+    Kochere washing station. Fully washed and dried on raised beds, it brews a
+    clean, tea-like cup with a floral aroma and a bright citrus finish.
+    Best as pour-over.
+
+- name: Guji Hambela Natural
+  slug: guji-hambela-natural
+  sku_code: GUJ
+  origin: Ethiopia
+  roast: light
+  tasting_notes: [blueberry, strawberry jam, cacao nib]
+  price_cents: { 250: 1750, 1000: 5900 }
+  description: >-
+    Whole cherries dried slowly in the sun for up to four weeks give this lot
+    from the Hambela highlands its deep berry sweetness. Juicy and round when
+    hot, with a cocoa note that shows up as it cools.
+
+- name: Nyeri Gatomboya AA
+  slug: nyeri-gatomboya-aa
+  sku_code: NYR
+  origin: Kenya
+  roast: light
+  tasting_notes: [blackcurrant, pink grapefruit, cane sugar]
+  price_cents: { 250: 1800, 1000: 6200 }
+  stock: { 250: 15, 1000: 4 }
+  description: >-
+    The AA screen of SL28 and SL34 trees from a cooperative factory on the
+    slopes of Mount Kenya. Double fermented and washed in spring water, it has
+    the bold, winey acidity Kenyan coffee is known for. Lovely in a French press.
+
+- name: Huila Pitalito
+  slug: huila-pitalito
+  sku_code: HUI
+  origin: Colombia
+  roast: medium
+  tasting_notes: [red apple, panela, milk chocolate]
+  price_cents: { 250: 1450, 1000: 4900 }
+  description: >-
+    Caturra and Castillo from family farms around Pitalito, in southern Huila.
+    Washed and patio dried. Sweet and balanced, with gentle fruit up front and a
+    long chocolate finish: an easy everyday coffee that works in any brewer.
+
+- name: Cerrado Mineiro
+  slug: cerrado-mineiro
+  sku_code: CER
+  origin: Brazil
+  roast: dark
+  tasting_notes: [roasted hazelnut, cocoa, caramel]
+  price_cents: { 250: 1250, 1000: 4200 }
+  description: >-
+    A pulped natural from the flat, sunny plateau of Minas Gerais. Low acidity
+    and a heavy body make it a classic base for espresso; it holds up well in
+    milk and turns into a thick, sweet crema.
+
+- name: Huehuetenango La Libertad
+  slug: huehuetenango-la-libertad
+  sku_code: HUE
+  origin: Guatemala
+  roast: medium
+  tasting_notes: [toffee, orange, almond]
+  price_cents: { 250: 1500, 1000: 5100 }
+  description: >-
+    Bourbon and Caturra grown above 1,700 metres, where dry winds from Mexico
+    keep the cherries ripening slowly. Washed. A structured cup with orange-like
+    acidity and a toffee sweetness that lingers.
+
+- name: Tarrazú Honey
+  slug: tarrazu-honey
+  sku_code: TAR
+  origin: Costa Rica
+  roast: medium
+  tasting_notes: [honey, apricot, brown sugar]
+  price_cents: { 250: 1600, 1000: 5400 }
+  description: >-
+    Pulped and dried with part of the sticky fruit left on the bean, a method
+    Costa Rican mills call honey processing. The result is a syrupy body and
+    stone-fruit sweetness with a soft, clean finish.
+
+- name: Cajamarca Organic
+  slug: cajamarca-organic
+  sku_code: CAJ
+  origin: Peru
+  roast: medium
+  tasting_notes: [walnut, plum, dark chocolate]
+  price_cents: { 250: 1400, 1000: 4700 }
+  description: >-
+    Certified organic coffee from a cooperative of small farms in the northern
+    Andes, grown under native shade trees. Washed. Nutty and comforting, with a
+    plum-like sweetness; good as drip coffee and in a moka pot.
+
+- name: Nyamasheke Lake Kivu
+  slug: nyamasheke-lake-kivu
+  sku_code: NYA
+  origin: Rwanda
+  roast: light
+  tasting_notes: [red currant, hibiscus, black tea]
+  price_cents: { 250: 1700, 1000: 5800 }
+  description: >-
+    Red Bourbon from hillsides above Lake Kivu, sorted by hand at the washing
+    station before fermentation. Delicate and floral, with a tart red-fruit
+    acidity and a dry, black-tea finish.
+
+- name: Sumatra Gayo
+  slug: sumatra-gayo
+  sku_code: SUM
+  origin: Indonesia
+  roast: dark
+  tasting_notes: [cedar, dark chocolate, molasses]
+  price_cents: { 250: 1400, 1000: 4700 }
+  description: >-
+    Wet-hulled in the highlands around Lake Tawar, the traditional Sumatran
+    process that gives the bean its blue-green colour and an earthy, full body.
+    Roasted dark for a low-acid, syrupy cup.
+
+- name: Boquete Geisha
+  slug: boquete-geisha
+  sku_code: GEI
+  origin: Panama
+  roast: light
+  tasting_notes: [jasmine, white peach, honeysuckle]
+  price_cents: { 250: 3200, 1000: 11500 }
+  stock: { 250: 6, 1000: 0 }
+  description: >-
+    The Geisha variety, grown on the misty slopes of Volcán Barú. Washed and
+    roasted light to keep its perfume. A rare, silky cup that rewards a careful
+    pour-over and a few minutes to cool.
+
+- name: Chiapas Altura
+  slug: chiapas-altura
+  sku_code: CHI
+  origin: Mexico
+  roast: dark
+  tasting_notes: [baker's chocolate, toasted almond, brown sugar]
+  price_cents: { 250: 1300, 1000: 4400 }
+  description: >-
+    High-grown washed coffee from the Sierra Madre in southern Mexico. A
+    darker roast brings out bittersweet chocolate and roasted nuts; strong
+    enough for espresso, smooth enough for a big mug of drip.
