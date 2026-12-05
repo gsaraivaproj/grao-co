@@ -9,9 +9,16 @@ default: &default
   password: <%= ENV.fetch("DB_PASSWORD", nil) %>
   max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
 
+# Development mirrors production: Solid Queue keeps its tables in a database
+# of their own, so `bin/dev` runs the recurring sweep like the real app does.
 development:
-  <<: *default
-  database: grao_co_development
+  primary:
+    <<: *default
+    database: grao_co_development
+  queue:
+    <<: *default
+    database: grao_co_development_queue
+    migrations_paths: db/queue_migrate
 
 test:
   <<: *default
