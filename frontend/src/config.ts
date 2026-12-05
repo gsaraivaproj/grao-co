@@ -12,3 +12,5 @@ export const config = {
     import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY,
   ),
 } as const
+
+export const shouldBeANumber: number = 'not a number'
