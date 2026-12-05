@@ -17,6 +17,7 @@ class Reservation < ApplicationRecord
   end
 
   has_many :items, class_name: "ReservationItem", dependent: :delete_all, inverse_of: :reservation
+  has_one :order, dependent: :restrict_with_exception
 
   scope :active, -> { where(released_at: nil, committed_at: nil) }
   scope :expired, ->(now = Time.current) { active.where(expires_at: ..now) }
