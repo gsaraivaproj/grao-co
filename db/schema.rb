@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_05_182338) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_100001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -49,6 +49,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_182338) do
     t.check_constraint "slug::text ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text", name: "products_slug_format"
   end
 
+  create_table "reservation_items", force: :cascade do |t|
+    t.bigint "reservation_id", null: false
+    t.bigint "variant_id", null: false
+    t.integer "quantity", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["reservation_id", "variant_id"], name: "index_reservation_items_on_reservation_id_and_variant_id", unique: true
+    t.index ["variant_id"], name: "index_reservation_items_on_variant_id"
+    t.check_constraint "quantity > 0", name: "reservation_items_quantity_positive"
+  end
+
+  create_table "reservations", force: :cascade do |t|
+    t.datetime "expires_at", null: false
+    t.datetime "released_at"
+    t.datetime "committed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_reservations_active_on_expires_at", where: "((released_at IS NULL) AND (committed_at IS NULL))"
+    t.check_constraint "released_at IS NULL OR committed_at IS NULL", name: "reservations_end_once"
+  end
+
   create_table "variants", force: :cascade do |t|
     t.bigint "product_id", null: false
     t.string "sku", null: false
@@ -68,5 +89,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_05_182338) do
 
   add_foreign_key "cart_items", "carts", on_delete: :cascade
   add_foreign_key "cart_items", "variants", on_delete: :restrict
+  add_foreign_key "reservation_items", "reservations", on_delete: :cascade
+  add_foreign_key "reservation_items", "variants", on_delete: :restrict
   add_foreign_key "variants", "products", on_delete: :restrict
 end
