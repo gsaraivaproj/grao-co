@@ -18,7 +18,9 @@ function LocationSpy({ onChange }: { onChange: (path: string) => void }) {
 export function renderApp(path = '/', ui: ReactNode = <App />) {
   let currentLocation = path
   const queryClient = createQueryClient()
-  queryClient.setDefaultOptions({ queries: { ...queryClient.getDefaultOptions().queries, retry: false } })
+  queryClient.setDefaultOptions({
+    queries: { ...queryClient.getDefaultOptions().queries, retry: false },
+  })
 
   return {
     user: userEvent.setup(),

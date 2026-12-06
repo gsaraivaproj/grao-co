@@ -4,7 +4,11 @@ import { grindOptions, initialChoice, weightOptions } from './variants'
 
 describe('variant helpers', () => {
   it('lists grinds in shop order and weights from small to large', () => {
-    expect(grindOptions([...huila.variants].reverse())).toEqual(['whole_bean', 'filter', 'espresso'])
+    expect(grindOptions([...huila.variants].reverse())).toEqual([
+      'whole_bean',
+      'filter',
+      'espresso',
+    ])
     expect(weightOptions([...huila.variants].reverse())).toEqual([250, 1000])
   })
 

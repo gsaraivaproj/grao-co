@@ -39,7 +39,11 @@ describe('Product list', () => {
   it('filters by roast through the URL', async () => {
     const requests = serveProducts((url) =>
       HttpResponse.json(
-        productPage(url.searchParams.get('roast') === 'dark' ? [sumatraSummary] : [huilaSummary, sumatraSummary]),
+        productPage(
+          url.searchParams.get('roast') === 'dark'
+            ? [sumatraSummary]
+            : [huilaSummary, sumatraSummary],
+        ),
       ),
     )
     const { user, location } = renderApp('/')
@@ -69,7 +73,9 @@ describe('Product list', () => {
   it('pages through the catalog when there is more than one page', async () => {
     serveProducts((url) =>
       url.searchParams.get('page') === '2'
-        ? HttpResponse.json(productPage([sumatraSummary], { page: 2, totalPages: 2, totalCount: 2 }))
+        ? HttpResponse.json(
+            productPage([sumatraSummary], { page: 2, totalPages: 2, totalCount: 2 }),
+          )
         : HttpResponse.json(productPage([huilaSummary], { page: 1, totalPages: 2, totalCount: 2 })),
     )
     const { user } = renderApp('/')

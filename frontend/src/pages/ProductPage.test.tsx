@@ -7,7 +7,9 @@ import { renderApp } from '../test/render'
 import { apiUrl, server } from '../test/server'
 
 function serveHuila() {
-  server.use(http.get(apiUrl('/products/huila-pitalito'), () => HttpResponse.json({ product: huila })))
+  server.use(
+    http.get(apiUrl('/products/huila-pitalito'), () => HttpResponse.json({ product: huila })),
+  )
 }
 
 describe('Product page', () => {
@@ -17,7 +19,9 @@ describe('Product page', () => {
     renderApp('/products/huila-pitalito')
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading coffee…')
-    expect(await screen.findByRole('heading', { level: 1, name: 'Huila Pitalito' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Huila Pitalito' }),
+    ).toBeInTheDocument()
     expect(screen.getByText(huila.description)).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Whole bean' })).toBeChecked()
     expect(screen.getByRole('radio', { name: '250 g' })).toBeChecked()
@@ -47,13 +51,17 @@ describe('Product page', () => {
 
     expect(screen.getByRole('radio', { name: '1 kg (sold out)' })).toBeInTheDocument()
     await user.click(screen.getByRole('radio', { name: '1 kg (sold out)' }))
-    expect(screen.getByText('Sold out')).toBeInTheDocument()
+    expect(screen.getAllByText('Sold out')).toHaveLength(2) // stock line and the disabled button
+    expect(screen.getByRole('button', { name: 'Sold out' })).toBeDisabled()
   })
 
   it('says the coffee does not exist when the API answers 404', async () => {
     server.use(
       http.get(apiUrl('/products/nope'), () =>
-        HttpResponse.json({ error: { code: 'not_found', message: 'Product not found' } }, { status: 404 }),
+        HttpResponse.json(
+          { error: { code: 'not_found', message: 'Product not found' } },
+          { status: 404 },
+        ),
       ),
     )
 
@@ -77,7 +85,9 @@ describe('Product page', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent("We couldn't load this coffee.")
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Huila Pitalito' })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Huila Pitalito' }),
+    ).toBeInTheDocument()
   })
 
   it('has no detectable accessibility violations', async () => {

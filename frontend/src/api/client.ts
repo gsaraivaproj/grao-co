@@ -36,6 +36,20 @@ export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> 
   return (await response.json()) as T
 }
 
+type Method = 'POST' | 'PATCH' | 'DELETE'
+
+/** Sends a write. Bodies are always JSON: the API refuses anything else. */
+export async function apiSend<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  const response = await fetch(`${config.apiBaseUrl}${path}`, {
+    method,
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: body === undefined ? null : JSON.stringify(body),
+  })
+  if (!response.ok) throw await errorFrom(response, path)
+  return (await response.json()) as T
+}
+
 export function isNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404
 }

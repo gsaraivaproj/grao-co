@@ -36,7 +36,10 @@ export const geishaSummary: ProductSummary = {
   inStock: false,
 }
 
-export function productPage(products: ProductSummary[], meta: Partial<ProductPage['meta']> = {}): ProductPage {
+export function productPage(
+  products: ProductSummary[],
+  meta: Partial<ProductPage['meta']> = {},
+): ProductPage {
   return {
     products,
     meta: { page: 1, perPage: 12, totalCount: products.length, totalPages: 1, ...meta },
@@ -45,7 +48,12 @@ export function productPage(products: ProductSummary[], meta: Partial<ProductPag
 
 let nextVariantId = 100
 
-function variant(grind: Variant['grind'], weightGrams: number, priceCents: number, stock: number): Variant {
+function variant(
+  grind: Variant['grind'],
+  weightGrams: number,
+  priceCents: number,
+  stock: number,
+): Variant {
   nextVariantId += 1
   return {
     id: nextVariantId,
