@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_110001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_120001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -68,9 +68,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_110001) do
     t.string "stripe_payment_intent_id"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "payment_method_brand"
+    t.string "payment_method_last4"
+    t.string "failure_message"
+    t.datetime "paid_at"
+    t.datetime "refunded_at"
     t.index ["cart_id"], name: "index_orders_on_cart_id"
     t.index ["reservation_id"], name: "index_orders_on_reservation_id", unique: true
     t.index ["stripe_payment_intent_id"], name: "index_orders_on_stripe_payment_intent_id", unique: true
+    t.check_constraint "payment_method_last4::text ~ '^[0-9]{4}$'::text", name: "orders_last4_is_four_digits"
     t.check_constraint "status::text = 'pending'::text OR stripe_payment_intent_id IS NOT NULL OR (status::text = ANY (ARRAY['canceled'::character varying, 'expired'::character varying]::text[]))", name: "orders_payment_states_have_intent"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'awaiting_payment'::character varying, 'paid'::character varying, 'failed'::character varying, 'expired'::character varying, 'canceled'::character varying, 'refunded'::character varying]::text[])", name: "orders_status_allowed"
     t.check_constraint "subtotal_cents > 0 AND shipping_cents >= 0", name: "orders_amounts_valid"
@@ -113,6 +119,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_110001) do
     t.datetime "updated_at", null: false
     t.index ["expires_at"], name: "index_reservations_active_on_expires_at", where: "((released_at IS NULL) AND (committed_at IS NULL))"
     t.check_constraint "released_at IS NULL OR committed_at IS NULL", name: "reservations_end_once"
+  end
+
+  create_table "stripe_events", force: :cascade do |t|
+    t.string "stripe_id", null: false
+    t.string "event_type", null: false
+    t.string "payment_intent_id"
+    t.jsonb "facts", default: {}, null: false
+    t.datetime "processed_at"
+    t.string "outcome"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["payment_intent_id"], name: "index_stripe_events_on_payment_intent_id"
+    t.index ["stripe_id"], name: "index_stripe_events_on_stripe_id", unique: true
   end
 
   create_table "variants", force: :cascade do |t|

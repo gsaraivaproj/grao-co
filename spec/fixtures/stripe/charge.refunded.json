@@ -1,0 +1,42 @@
+{
+  "id": "__EVENT_ID__",
+  "object": "event",
+  "api_version": "2026-11-18.endive",
+  "created": __CREATED__,
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": { "id": null, "idempotency_key": null },
+  "type": "charge.refunded",
+  "data": {
+    "object": {
+      "id": "ch_test_3Q",
+      "object": "charge",
+      "amount": 8290,
+      "amount_refunded": 8290,
+      "currency": "eur",
+      "paid": true,
+      "refunded": true,
+      "status": "succeeded",
+      "payment_intent": "__PAYMENT_INTENT__",
+      "billing_details": {
+        "name": "Ana Ribeiro",
+        "email": "ana@example.com",
+        "phone": null,
+        "address": { "line1": "Rua das Flores 12", "city": "Porto", "postal_code": "4050-262", "country": "PT" }
+      },
+      "payment_method_details": {
+        "type": "card",
+        "card": {
+          "brand": "visa",
+          "last4": "4242",
+          "exp_month": 12,
+          "exp_year": 2030,
+          "fingerprint": "fp_test_visa",
+          "funding": "credit",
+          "country": "US",
+          "three_d_secure": null
+        }
+      }
+    }
+  }
+}

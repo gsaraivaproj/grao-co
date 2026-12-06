@@ -1,0 +1,25 @@
+{
+  "id": "__EVENT_ID__",
+  "object": "event",
+  "api_version": "2026-11-18.endive",
+  "created": __CREATED__,
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": { "id": null, "idempotency_key": null },
+  "type": "payment_intent.succeeded",
+  "data": {
+    "object": {
+      "id": "__PAYMENT_INTENT__",
+      "object": "payment_intent",
+      "amount": 8290,
+      "amount_received": 8290,
+      "currency": "eur",
+      "status": "succeeded",
+      "latest_charge": "ch_test_3Q",
+      "payment_method": "pm_test_card_visa",
+      "payment_method_types": ["card"],
+      "last_payment_error": null,
+      "metadata": { "order_id": "1" }
+    }
+  }
+}

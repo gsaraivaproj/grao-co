@@ -1,0 +1,22 @@
+{
+  "id": "__EVENT_ID__",
+  "object": "event",
+  "api_version": "2026-11-18.endive",
+  "created": __CREATED__,
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": { "id": "req_test_cancel", "idempotency_key": null },
+  "type": "payment_intent.canceled",
+  "data": {
+    "object": {
+      "id": "__PAYMENT_INTENT__",
+      "object": "payment_intent",
+      "amount": 8290,
+      "currency": "eur",
+      "status": "canceled",
+      "cancellation_reason": "abandoned",
+      "last_payment_error": null,
+      "metadata": { "order_id": "1" }
+    }
+  }
+}
