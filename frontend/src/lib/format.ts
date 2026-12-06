@@ -32,3 +32,10 @@ export function stockLabel(stock: number): string {
   if (stock <= 5) return `Only ${String(stock)} left`
   return 'In stock'
 }
+
+const time = new Intl.DateTimeFormat('en-IE', { hour: '2-digit', minute: '2-digit' })
+
+/** "14:32" for an ISO timestamp, in the buyer's own time zone. */
+export function formatTime(iso: string): string {
+  return time.format(new Date(iso))
+}

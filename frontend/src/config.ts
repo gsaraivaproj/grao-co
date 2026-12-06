@@ -7,8 +7,15 @@ function required(name: string, value: string | undefined): string {
 
 export const config = {
   apiBaseUrl: required('VITE_API_BASE_URL', import.meta.env.VITE_API_BASE_URL),
-  stripePublishableKey: required(
-    'VITE_STRIPE_PUBLISHABLE_KEY',
-    import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY,
-  ),
 } as const
+
+/**
+ * The Stripe publishable key, or null when this copy of the shop has none
+ * (empty, or still the placeholder from .env.example). The shop runs without
+ * it; checkout then says payments are not set up instead of failing.
+ */
+export function stripePublishableKey(): string | null {
+  const key = import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY?.trim() ?? ''
+  if (!key.startsWith('pk_') || key === 'pk_test_replace_me') return null
+  return key
+}
