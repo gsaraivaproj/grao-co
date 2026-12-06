@@ -3,6 +3,7 @@ module Api
   # current cart, so an item id from someone else's cart is just a 404.
   class CartItemsController < ApplicationController
     include CurrentCart
+    include JsonBody
 
     before_action :require_json_body, only: %i[create update]
 
@@ -65,15 +66,6 @@ module Api
 
     def render_cart
       render json: { cart: CartSerializer.call(current_cart.reload) }
-    end
-
-    # Requiring a JSON body means a plain cross-site HTML form cannot change a
-    # cart (browsers only send JSON cross-origin after a CORS preflight, which
-    # this API never approves). SameSite=Lax on the cookie covers the rest.
-    def require_json_body
-      return if request.media_type == "application/json"
-
-      render_error :unsupported_media_type, "unsupported_media_type", "Send the request body as application/json"
     end
   end
 end

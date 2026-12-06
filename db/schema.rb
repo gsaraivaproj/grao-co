@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_100001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_110001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -30,6 +30,51 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_100001) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["token"], name: "index_carts_on_token", unique: true
+  end
+
+  create_table "order_items", force: :cascade do |t|
+    t.bigint "order_id", null: false
+    t.bigint "variant_id", null: false
+    t.string "product_name", null: false
+    t.string "product_slug", null: false
+    t.string "sku", null: false
+    t.string "grind", null: false
+    t.integer "weight_grams", null: false
+    t.integer "unit_price_cents", null: false
+    t.integer "quantity", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["order_id", "variant_id"], name: "index_order_items_on_order_id_and_variant_id", unique: true
+    t.index ["variant_id"], name: "index_order_items_on_variant_id"
+    t.check_constraint "quantity > 0", name: "order_items_quantity_positive"
+    t.check_constraint "unit_price_cents > 0", name: "order_items_price_positive"
+  end
+
+  create_table "orders", force: :cascade do |t|
+    t.bigint "reservation_id", null: false
+    t.bigint "cart_id"
+    t.string "status", default: "pending", null: false
+    t.string "email", null: false
+    t.string "shipping_name", null: false
+    t.string "shipping_line1", null: false
+    t.string "shipping_line2"
+    t.string "shipping_city", null: false
+    t.string "shipping_postal_code", null: false
+    t.string "shipping_country", null: false
+    t.integer "subtotal_cents", null: false
+    t.integer "shipping_cents", null: false
+    t.integer "total_cents", null: false
+    t.string "currency", default: "eur", null: false
+    t.string "stripe_payment_intent_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["cart_id"], name: "index_orders_on_cart_id"
+    t.index ["reservation_id"], name: "index_orders_on_reservation_id", unique: true
+    t.index ["stripe_payment_intent_id"], name: "index_orders_on_stripe_payment_intent_id", unique: true
+    t.check_constraint "status::text = 'pending'::text OR stripe_payment_intent_id IS NOT NULL OR (status::text = ANY (ARRAY['canceled'::character varying, 'expired'::character varying]::text[]))", name: "orders_payment_states_have_intent"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'awaiting_payment'::character varying, 'paid'::character varying, 'failed'::character varying, 'expired'::character varying, 'canceled'::character varying, 'refunded'::character varying]::text[])", name: "orders_status_allowed"
+    t.check_constraint "subtotal_cents > 0 AND shipping_cents >= 0", name: "orders_amounts_valid"
+    t.check_constraint "total_cents = (subtotal_cents + shipping_cents)", name: "orders_total_adds_up"
   end
 
   create_table "products", force: :cascade do |t|
@@ -89,6 +134,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_100001) do
 
   add_foreign_key "cart_items", "carts", on_delete: :cascade
   add_foreign_key "cart_items", "variants", on_delete: :restrict
+  add_foreign_key "order_items", "orders", on_delete: :cascade
+  add_foreign_key "order_items", "variants", on_delete: :restrict
+  add_foreign_key "orders", "carts", on_delete: :nullify
+  add_foreign_key "orders", "reservations", on_delete: :restrict
   add_foreign_key "reservation_items", "reservations", on_delete: :cascade
   add_foreign_key "reservation_items", "variants", on_delete: :restrict
   add_foreign_key "variants", "products", on_delete: :restrict

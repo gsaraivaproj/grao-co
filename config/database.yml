@@ -19,6 +19,8 @@ development:
     <<: *default
     database: grao_co_development_queue
     migrations_paths: db/queue_migrate
+    # db/queue_schema.rb comes from Solid Queue; migrating the app must not rewrite it.
+    schema_dump: false
 
 test:
   <<: *default

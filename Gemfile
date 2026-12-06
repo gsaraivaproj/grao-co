@@ -23,6 +23,9 @@ gem "bootsnap", require: false
 # Add HTTP asset caching/compression and X-Sendfile acceleration to Puma [https://github.com/basecamp/thruster/]
 gem "thruster", require: false
 
+# Stripe API client: PaymentIntents and webhook signature checks. Keys come from the environment.
+gem "stripe", "~> 21.1"
+
 # Use Rack CORS for handling Cross-Origin Resource Sharing (CORS), making cross-origin Ajax possible
 # gem "rack-cors"
 
@@ -44,4 +47,9 @@ group :development, :test do
 
   gem "rspec-rails", "~> 8.0"
   gem "factory_bot_rails"
+end
+
+group :test do
+  # Blocks every real HTTP request in specs; Stripe calls are stubbed per example.
+  gem "webmock"
 end

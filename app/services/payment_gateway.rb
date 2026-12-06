@@ -1,0 +1,58 @@
+# The only place that calls Stripe's API. Callers get plain values back and two
+# errors: NotConfigured (no secret key in this environment) and Unavailable
+# (Stripe could not be reached or refused the request). Card details never pass
+# through here: the browser sends them straight to Stripe.
+module PaymentGateway
+  class NotConfigured < StandardError; end
+  class Unavailable < StandardError; end
+
+  PaymentIntent = Data.define(:id, :client_secret, :status)
+
+  module_function
+
+  def configured?
+    secret_key.present?
+  end
+
+  # The idempotency key is tied to the order, so a retry (the Stripe client's
+  # own retries on a timeout, or ours) returns the same PaymentIntent instead
+  # of creating a second charge for the same order.
+  def create_payment_intent(order)
+    intent = client.v1.payment_intents.create(
+      {
+        amount: order.total_cents,
+        currency: order.currency,
+        payment_method_types: [ "card" ],
+        description: "Grão & Co. order #{order.id}",
+        metadata: { order_id: order.id }
+      },
+      { idempotency_key: "order-#{order.id}-payment-intent" }
+    )
+    PaymentIntent.new(id: intent.id, client_secret: intent.client_secret, status: intent.status)
+  rescue Stripe::StripeError => error
+    raise Unavailable, error.message
+  end
+
+  # Cancels a PaymentIntent and returns its status afterwards. Cancelling one
+  # that is already cancelled, paid or processing is not an error here: Stripe
+  # refuses it, and the PaymentIntent's real status is returned instead.
+  def cancel_payment_intent(id)
+    client.v1.payment_intents.cancel(id, { cancellation_reason: "abandoned" }).status
+  rescue Stripe::InvalidRequestError => error
+    raise Unavailable, error.message unless error.code == "payment_intent_unexpected_state"
+
+    client.v1.payment_intents.retrieve(id).status
+  rescue Stripe::StripeError => error
+    raise Unavailable, error.message
+  end
+
+  def client
+    raise NotConfigured, "STRIPE_SECRET_KEY is not set" unless configured?
+
+    Stripe::StripeClient.new(secret_key)
+  end
+
+  def secret_key
+    ENV["STRIPE_SECRET_KEY"]
+  end
+end
