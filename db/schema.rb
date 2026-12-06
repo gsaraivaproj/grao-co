@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_120001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_06_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -73,7 +73,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_120001) do
     t.string "failure_message"
     t.datetime "paid_at"
     t.datetime "refunded_at"
+    t.string "public_token", null: false
     t.index ["cart_id"], name: "index_orders_on_cart_id"
+    t.index ["public_token"], name: "index_orders_on_public_token", unique: true
     t.index ["reservation_id"], name: "index_orders_on_reservation_id", unique: true
     t.index ["stripe_payment_intent_id"], name: "index_orders_on_stripe_payment_intent_id", unique: true
     t.check_constraint "payment_method_last4::text ~ '^[0-9]{4}$'::text", name: "orders_last4_is_four_digits"
