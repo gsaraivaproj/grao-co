@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300" role="img" aria-labelledby="t">
+  <title id="t">Cerrado Mineiro coffee bag, dark roast, from Brazil</title>
+  <path d="M48 40 L192 40 L204 286 L36 286 Z" fill="#6b4a33"/>
+  <path d="M48 40 L192 40 L190 62 L50 62 Z" fill="#000" fill-opacity=".12"/>
+  <path d="M60 22 L180 22 L192 40 L48 40 Z" fill="#6b4a33" stroke="#000" stroke-opacity=".15"/>
+  <rect x="56" y="76" width="128" height="192" rx="6" fill="#fbf7f0"/>
+  <text x="120" y="98" text-anchor="middle" font-family="Georgia, serif" font-size="11" letter-spacing="2" fill="#4a2f22">BRAZIL</text>
+  <path d="M62 196 L70 164 L105 132 L140 160 L172 132 L178 196 Z" fill="#4a2f22" fill-opacity=".85"/>
+  <path d="M62 196 L178 196" stroke="#4a2f22" stroke-width="2"/>
+  <text x="120" y="216" text-anchor="middle" font-family="Georgia, serif" font-size="15" font-weight="bold" fill="#2e1f15"><tspan x="120" dy="0">Cerrado</tspan><tspan x="120" dy="18">Mineiro</tspan></text>
+  <g opacity=".12"></g>
+  <g transform="translate(100 250) rotate(-25)"><ellipse rx="7" ry="10" fill="#4a2f22"/><path d="M0 -9 C -3 -3, 3 3, 0 9" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" fill="none"/></g><g transform="translate(120 250) rotate(-25)"><ellipse rx="7" ry="10" fill="#4a2f22"/><path d="M0 -9 C -3 -3, 3 3, 0 9" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" fill="none"/></g><g transform="translate(140 250) rotate(-25)"><ellipse rx="7" ry="10" fill="#4a2f22"/><path d="M0 -9 C -3 -3, 3 3, 0 9" stroke="#fff" stroke-opacity=".7" stroke-width="1.6" fill="none"/></g>
+</svg>
