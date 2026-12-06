@@ -12,7 +12,7 @@ Requirements: Ruby 3.4.9 and Node 26 (versions pinned in `.tool-versions`), and 
 
 ```sh
 bin/setup   # installs gems and npm packages, creates .env files, prepares the database
-bin/dev     # Rails API on :3000 and Vite on :5173
+bin/dev     # Rails API on :3000 (with the Solid Queue jobs) and Vite on :5173
 ```
 
 Open http://localhost:5173. Vite forwards `/api` to Rails, so the browser only talks to one origin.
