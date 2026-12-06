@@ -1,0 +1,31 @@
+# Bundler
+/.bundle
+
+# Environment files: only the example is committed
+/.env*
+!/.env.example
+/frontend/.env*
+!/frontend/.env.example
+
+# Rails keys
+/config/master.key
+/config/credentials/*.key
+
+# Logs, temp files, pids
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+/tmp/pids/*
+!/tmp/pids/
+!/tmp/pids/.keep
+
+# Frontend
+/frontend/node_modules
+/frontend/dist
+/frontend/coverage
+
+# RSpec
+/spec/examples.txt
+
+.DS_Store
