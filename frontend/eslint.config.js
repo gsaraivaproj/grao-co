@@ -24,4 +24,9 @@ export default defineConfig([
       },
     },
   },
+  {
+    // Test helpers export render utilities next to small components; fast refresh does not apply.
+    files: ['src/test/**/*.{ts,tsx}', '**/*.test.{ts,tsx}'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
 ])
