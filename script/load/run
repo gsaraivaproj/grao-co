@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Load test: starts the API in production mode against databases of its own
+# (stock raised so the run never sells out) and a local fake Stripe, runs the
+# k6 script, and stops everything. Needs k6 (https://k6.io).
+#
+#   script/load/run                             # 20 virtual users, 60 s at full load
+#   VUS=50 HOLD=120s script/load/run
+#   FAKE_STRIPE_LATENCY_MS=300 script/load/run  # with a Stripe-like wait on each checkout
+#
+# The k6 summary lands in tmp/load/summary-<timestamp>.txt; server logs in tmp/load/.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+
+API_PORT="${LOAD_API_PORT:-3055}"
+STRIPE_PORT="${LOAD_STRIPE_PORT:-12111}"
+logs=tmp/load
+mkdir -p "$logs"
+
+export RAILS_ENV=production
+export DATABASE_URL="postgres:///grao_co_load"
+export CACHE_DATABASE_URL="postgres:///grao_co_load_cache"
+export QUEUE_DATABASE_URL="postgres:///grao_co_load_queue"
+# Throwaway values for a local production-mode process; nothing here is real.
+SECRET_KEY_BASE="$(openssl rand -hex 64)"
+export SECRET_KEY_BASE
+export STRIPE_SECRET_KEY=sk_test_load_fake
+export STRIPE_WEBHOOK_SECRET=whsec_load_fake
+export STRIPE_API_BASE="http://127.0.0.1:${STRIPE_PORT}"
+export RAILS_LOG_LEVEL="${RAILS_LOG_LEVEL:-warn}"
+
+echo "== Preparing the load-test databases"
+{
+  DISABLE_DATABASE_ENVIRONMENT_CHECK=1 bin/rails db:drop
+  bin/rails db:prepare
+  bin/rails runner 'Variant.update_all(stock: 10_000_000)'
+} >"$logs/db.log" 2>&1 || { cat "$logs/db.log" >&2; exit 1; }
+
+# Each background job gets its own process group (set -m), so stopping one
+# stops everything it spawned (npm's Vite, for one) without
+# signalling whoever called this script.
+set -m
+stop_all() {
+  for pid in $(jobs -p); do
+    kill -- "-$pid" 2>/dev/null || true
+  done
+  wait 2>/dev/null || true
+}
+trap stop_all EXIT
+
+for port in "$API_PORT" "$STRIPE_PORT"; do
+  if curl -s -o /dev/null "http://127.0.0.1:${port}/"; then
+    echo "script/load/run: something already listens on port $port; stop it or set LOAD_API_PORT / LOAD_STRIPE_PORT" >&2
+    exit 1
+  fi
+done
+
+echo "== Starting the fake Stripe on :$STRIPE_PORT and the API on :$API_PORT ($RAILS_ENV)"
+bundle exec puma --quiet -t 16:16 -b "tcp://127.0.0.1:${STRIPE_PORT}" script/load/fake_stripe.ru \
+  >"$logs/fake_stripe.log" 2>&1 &
+bin/rails server -p "$API_PORT" --pid tmp/pids/load.pid >"$logs/rails.log" 2>&1 &
+
+for _ in $(seq 60); do
+  curl -fsS -o /dev/null "http://localhost:${API_PORT}/api/health" 2>/dev/null \
+    && curl -s -o /dev/null "http://127.0.0.1:${STRIPE_PORT}/" && break
+  sleep 1
+done
+curl -fsS -o /dev/null "http://localhost:${API_PORT}/api/health" || { echo "the API did not start; see $logs/rails.log" >&2; exit 1; }
+
+summary="$logs/summary-$(date +%Y%m%d-%H%M%S).txt"
+echo "== Running k6 (summary in $summary)"
+{
+  echo "Machine: $(sysctl -n hw.model 2>/dev/null || uname -m), $(sysctl -n machdep.cpu.brand_string 2>/dev/null || true)," \
+    "$(sysctl -n hw.ncpu 2>/dev/null || nproc) cores, $(( $(sysctl -n hw.memsize 2>/dev/null || echo 0) / 1073741824 )) GB RAM"
+  echo "Puma: ${WEB_CONCURRENCY:-1} process(es) x ${RAILS_MAX_THREADS:-3} threads; fake Stripe latency ${FAKE_STRIPE_LATENCY_MS:-0} ms"
+  echo
+} >"$summary"
+status=0
+k6 run -e BASE_URL="http://localhost:${API_PORT}" script/load/checkout.js 2>&1 | tee -a "$summary" || status=$?
+exit "$status"

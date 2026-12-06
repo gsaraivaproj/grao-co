@@ -58,7 +58,23 @@ module PaymentGateway
   def client
     raise NotConfigured, "STRIPE_SECRET_KEY is not set" unless configured?
 
-    Stripe::StripeClient.new(secret_key)
+    Stripe::StripeClient.new(secret_key, api_base:)
+  end
+
+  # STRIPE_API_BASE points the client at a stand-in for Stripe, which the load
+  # test uses (script/load). Only a loopback address is accepted, so a stray
+  # variable can never send the secret key to another host. Unset, the client
+  # talks to Stripe.
+  LOOPBACK_HOSTS = %w[localhost 127.0.0.1 ::1 [::1]].freeze
+
+  def api_base
+    base = ENV["STRIPE_API_BASE"].presence
+    return if base.nil?
+
+    host = URI.parse(base).host
+    raise NotConfigured, "STRIPE_API_BASE must be a loopback address, got #{host.inspect}" unless LOOPBACK_HOSTS.include?(host)
+
+    base
   end
 
   def secret_key
