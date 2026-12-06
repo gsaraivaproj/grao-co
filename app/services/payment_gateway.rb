@@ -16,7 +16,11 @@ module PaymentGateway
 
   # The idempotency key is tied to the order, so a retry (the Stripe client's
   # own retries on a timeout, or ours) returns the same PaymentIntent instead
-  # of creating a second charge for the same order.
+  # of creating a second charge for the same order. It uses the order's random
+  # public token, not its id: ids restart in every database (a reset
+  # development database, another environment on the same Stripe account),
+  # and Stripe remembers a key for 24 hours, so "order-1" would be refused, or
+  # worse, answered with another database's PaymentIntent.
   def create_payment_intent(order)
     intent = client.v1.payment_intents.create(
       {
@@ -26,10 +30,11 @@ module PaymentGateway
         description: "Grão & Co. order #{order.id}",
         metadata: { order_id: order.id }
       },
-      { idempotency_key: "order-#{order.id}-payment-intent" }
+      { idempotency_key: "order-#{order.public_token}-payment-intent" }
     )
     PaymentIntent.new(id: intent.id, client_secret: intent.client_secret, status: intent.status)
   rescue Stripe::StripeError => error
+    Rails.logger.error("Stripe refused the PaymentIntent for order #{order.id}: #{error.class}: #{error.message}")
     raise Unavailable, error.message
   end
 
