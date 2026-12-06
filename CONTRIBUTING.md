@@ -30,6 +30,8 @@ bin/ci
 
 It runs what GitHub Actions runs on every PR: RuboCop, RSpec, ESLint, `tsc` and Vitest. A red check blocks the merge.
 
+If the change touches checkout, payments or webhooks, also run `bin/e2e` (Playwright against Stripe's test mode, see the README). CI cannot run it: it needs Stripe test keys.
+
 ## Tests
 
 - Backend: RSpec request specs for every endpoint, model specs for every rule. Build records with FactoryBot factories (`spec/factories`), never by repeating attribute hashes.
