@@ -34,4 +34,17 @@ RSpec.describe PaymentGateway do
       expect(described_class.create_payment_intent(order).id).to eq("pi_real")
     end
   end
+
+  describe ".client" do
+    it "is built once and shared, so concurrent checkouts do not queue behind each other" do
+      expect(described_class.client).to be(described_class.client)
+    end
+
+    it "is rebuilt when the secret key changes" do
+      before = described_class.client
+      ENV["STRIPE_SECRET_KEY"] = "sk_test_another_fake"
+
+      expect(described_class.client).not_to be(before)
+    end
+  end
 end

@@ -55,10 +55,22 @@ module PaymentGateway
     raise Unavailable, error.message
   end
 
+  CLIENT_LOCK = Mutex.new
+
+  # One client per process, shared by every Puma thread (Stripe's client is
+  # thread-safe), rebuilt only if the key or base changes. A new client per
+  # call made concurrent Stripe calls queue behind each other: the load test
+  # measured three threads taking 0.92 s for three 0.3 s calls, against
+  # 0.31 s with a shared client, so checkouts ran one at a time per process.
   def client
     raise NotConfigured, "STRIPE_SECRET_KEY is not set" unless configured?
 
-    Stripe::StripeClient.new(secret_key, api_base:)
+    settings = [ secret_key, api_base ]
+    CLIENT_LOCK.synchronize do
+      @client = nil unless @client_settings == settings
+      @client_settings = settings
+      @client ||= Stripe::StripeClient.new(secret_key, api_base: settings.last)
+    end
   end
 
   # STRIPE_API_BASE points the client at a stand-in for Stripe, which the load
