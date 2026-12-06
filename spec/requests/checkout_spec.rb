@@ -58,6 +58,18 @@ RSpec.describe "Checkout API" do
       ).to have_been_made.once
     end
 
+    it "leaves the payment methods to the Stripe Dashboard (current API versions refuse payment_method_types)" do
+      stub_create_payment_intent
+
+      checkout
+
+      expect(
+        a_request(:post, "https://api.stripe.com/v1/payment_intents")
+          .with(body: hash_including("automatic_payment_methods" => { "enabled" => "true" }))
+          .with { |request| !request.body.include?("payment_method_types") }
+      ).to have_been_made.once
+    end
+
     it "ignores any amount or price the client sends" do
       stub_create_payment_intent
 

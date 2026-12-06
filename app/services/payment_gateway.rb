@@ -26,7 +26,11 @@ module PaymentGateway
       {
         amount: order.total_cents,
         currency: order.currency,
-        payment_method_types: [ "card" ],
+        # Which methods the Payment Element offers is set in the Stripe
+        # Dashboard: the API version this client pins (stripe 21) refuses
+        # payment_method_types. A method that needs a redirect returns to the
+        # order page, which waits for the webhook like any other payment.
+        automatic_payment_methods: { enabled: true },
         description: "Grão & Co. order #{order.id}",
         metadata: { order_id: order.id }
       },
