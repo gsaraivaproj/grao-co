@@ -10,6 +10,10 @@ class ApplicationController < ActionController::API
     render_error :bad_request, "invalid_parameter", error.message
   end
 
+  rescue_from ActionController::ParameterMissing do |error|
+    render_error :bad_request, "invalid_parameter", "#{error.param} is required"
+  end
+
   # Every error the API returns has this shape, so the frontend handles them in one place.
   def render_error(status, code, message)
     render json: { error: { code:, message: } }, status:

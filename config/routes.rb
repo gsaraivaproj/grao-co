@@ -3,6 +3,10 @@ Rails.application.routes.draw do
     get "health", to: "health#show"
     resources :products, only: %i[index show]
 
+    resource :cart, only: :show do
+      resources :items, only: %i[create update destroy], controller: "cart_items"
+    end
+
     # Anything else under /api answers with a JSON 404, never an HTML page.
     match "*path", to: "errors#not_found", via: :all
   end
