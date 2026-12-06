@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import type { Order } from '../api/orders'
 import { isNotFound } from '../api/client'
 import { countryName } from '../checkout/countries'
@@ -11,7 +11,10 @@ import { NotFoundPage } from './NotFoundPage'
 
 export function OrderPage() {
   const { token = '' } = useParams()
-  const { query, timedOut, checkAgain } = useOrderStatus(token)
+  const [search] = useSearchParams()
+  const { query, waiting, timedOut, checkAgain } = useOrderStatus(token, {
+    paymentSucceeded: search.get('redirect_status') === 'succeeded',
+  })
 
   if (query.isPending) return <Loading label="Loading your order…" />
   if (query.isError && !query.data) {
@@ -29,7 +32,12 @@ export function OrderPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <StatusBanner order={order} timedOut={timedOut} onCheckAgain={checkAgain} />
+      <StatusBanner
+        order={order}
+        waiting={waiting}
+        timedOut={timedOut}
+        onCheckAgain={checkAgain}
+      />
       <section
         aria-labelledby="order-lines-title"
         className="mt-8 rounded-2xl bg-white p-6 ring-1 ring-stone-200"
@@ -87,14 +95,18 @@ export function OrderPage() {
 
 function StatusBanner({
   order,
+  waiting,
   timedOut,
   onCheckAgain,
 }: {
   order: Order
+  waiting: boolean
   timedOut: boolean
   onCheckAgain: () => void
 }) {
-  switch (order.status) {
+  // Waiting covers "failed" too right after a retry with another card succeeded.
+  const status = waiting ? 'awaiting_payment' : order.status
+  switch (status) {
     case 'pending':
     case 'awaiting_payment':
       if (timedOut) {

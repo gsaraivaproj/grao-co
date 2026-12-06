@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { fetchOrder, isAwaitingPayment } from '../api/orders'
+import { fetchOrder, isAwaitingPayment, type OrderStatus } from '../api/orders'
 import { CART_KEY } from '../cart/useCart'
 
 export const POLL_INTERVAL_MS = 2_000
@@ -11,8 +11,13 @@ export const POLL_TIMEOUT_MS = 60_000
  * unconfirmed: the browser knows Stripe accepted the card, but only Stripe's
  * webhook marks the order paid. Polling stops when the status settles or after
  * POLL_TIMEOUT_MS; `checkAgain` starts another round.
+ *
+ * `paymentSucceeded` says the browser has just seen Stripe accept a payment
+ * (the checkout, or Stripe's own redirect back, adds `redirect_status=succeeded`
+ * to the URL). Then "failed" is not final either: it is the earlier declined
+ * card, and the webhook for the card that worked is on its way.
  */
-export function useOrderStatus(token: string) {
+export function useOrderStatus(token: string, { paymentSucceeded = false } = {}) {
   const queryClient = useQueryClient()
   const [round, setRound] = useState(0)
   const [timedOut, setTimedOut] = useState(false)
@@ -23,11 +28,11 @@ export function useOrderStatus(token: string) {
     staleTime: 0,
     refetchInterval: (current) => {
       const status = current.state.data?.status
-      return status && isAwaitingPayment(status) && !timedOut ? POLL_INTERVAL_MS : false
+      return status && stillWaiting(status, paymentSucceeded) && !timedOut ? POLL_INTERVAL_MS : false
     },
   })
   const status = query.data?.status
-  const waiting = status !== undefined && isAwaitingPayment(status)
+  const waiting = status !== undefined && stillWaiting(status, paymentSucceeded)
 
   useEffect(() => {
     if (!waiting) return
@@ -54,4 +59,8 @@ export function useOrderStatus(token: string) {
       void query.refetch()
     },
   }
+}
+
+function stillWaiting(status: OrderStatus, paymentSucceeded: boolean): boolean {
+  return isAwaitingPayment(status) || (paymentSucceeded && status === 'failed')
 }
