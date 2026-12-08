@@ -3,6 +3,7 @@ import { CartButton } from '../cart/CartButton'
 import { CartDrawer } from '../cart/CartDrawer'
 import { CartDrawerProvider } from '../cart/CartDrawerContext'
 import { ErrorBoundary } from './ErrorBoundary'
+import { TestModeBanner } from './TestModeBanner'
 
 export function Layout() {
   const location = useLocation()
@@ -16,6 +17,7 @@ export function Layout() {
         >
           Skip to content
         </a>
+        <TestModeBanner />
         <header className="border-b border-stone-200 bg-white">
           <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
             <Link to="/" className="text-2xl font-semibold tracking-tight text-stone-900">

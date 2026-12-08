@@ -1,8 +1,7 @@
 #!/bin/bash -e
 
-# If running the rails server then create or migrate existing database
-if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
-  ./bin/rails db:prepare
-fi
-
+# The databases are prepared by the release command (bin/release, see
+# fly.toml) before a new version starts, over Neon's direct endpoint. The app
+# itself only ever reaches the database through the pooler, where migrations
+# cannot run, so it does not try.
 exec "${@}"

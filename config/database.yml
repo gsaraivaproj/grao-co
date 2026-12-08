@@ -26,15 +26,24 @@ test:
   <<: *default
   database: grao_co_test
 
-# Production reads DATABASE_URL, which Rails merges over these settings.
+# Production (Fly.io + Neon) reads DATABASE_URL and QUEUE_DATABASE_URL, which
+# Rails merges over these settings. Both point at Neon's pooled endpoint
+# (PgBouncer in transaction mode): each transaction may run on a different
+# server connection, so nothing may rely on session state. That rules out
+# prepared statements (turned off here) and session advisory locks, which
+# migrations take: bin/release runs db:prepare over the direct endpoint
+# instead. Solid Queue only uses row locks (FOR UPDATE SKIP LOCKED) inside
+# transactions and polls instead of LISTEN, so it is fine behind the pooler.
+# The queue lives in a database of its own in the same Neon project, as it
+# does in development.
 production:
   primary: &primary_production
     <<: *default
     database: grao_co_production
-  cache:
-    <<: *primary_production
-    database: grao_co_production_cache
-    migrations_paths: db/cache_migrate
+    prepared_statements: false
+    # Puma's threads plus, with Solid Queue running inside Puma in async
+    # mode, its worker threads, dispatcher, scheduler and heartbeats.
+    max_connections: <%= ENV.fetch("DB_POOL", 10) %>
   queue:
     <<: *primary_production
     database: grao_co_production_queue

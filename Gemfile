@@ -13,9 +13,11 @@ gem "puma", ">= 5.0"
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 
-# Use the database-backed adapters for Rails.cache and Active Job
-gem "solid_cache"
+# Active Job on PostgreSQL: the recurring sweeps and webhook processing, no Redis
 gem "solid_queue"
+
+# Per-client rate limits on the API (config/initializers/rack_attack.rb)
+gem "rack-attack", "~> 6.8"
 
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", require: false

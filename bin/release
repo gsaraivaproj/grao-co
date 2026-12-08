@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Fly.io's release command (fly.toml): runs once per deploy, in a temporary
+# machine with the new image, before any app machine is replaced. It creates
+# or migrates the databases and, on a new database, seeds the catalog.
+#
+# DATABASE_URL and QUEUE_DATABASE_URL point at Neon's pooled endpoint
+# (PgBouncer in transaction mode). Migrations hold a session advisory lock
+# for their whole run, which a transaction-mode pooler cannot keep, so this
+# talks to Neon's direct endpoint: the same URL without "-pooler" in the host.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+direct() {
+  printf '%s' "$1" | sed -E 's#^(postgres(ql)?://[^@/]*@[^./:]+)-pooler#\1#'
+}
+
+DATABASE_URL="$(direct "${DATABASE_URL:?DATABASE_URL is not set}")"
+QUEUE_DATABASE_URL="$(direct "${QUEUE_DATABASE_URL:?QUEUE_DATABASE_URL is not set}")"
+export DATABASE_URL QUEUE_DATABASE_URL
+
+exec bin/rails db:prepare

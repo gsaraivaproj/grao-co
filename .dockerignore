@@ -33,3 +33,16 @@
 # Ignore Docker-related files
 /.dockerignore
 /Dockerfile*
+
+# The frontend is built inside the image from its sources.
+/frontend/node_modules
+/frontend/dist
+/frontend/coverage
+/frontend/playwright-report
+/frontend/test-results
+/frontend/.env*
+
+# Tests, load tests and editor files are not part of the image.
+/spec
+/script
+/.DS_Store

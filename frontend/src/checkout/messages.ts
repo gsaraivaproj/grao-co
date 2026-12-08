@@ -35,6 +35,8 @@ export function checkoutErrorMessage(error: unknown): string {
         return 'Payments are not set up on this copy of the shop.'
       case 'payments_unavailable':
         return "We couldn't reach the payment provider. Nothing was charged; please try again."
+      case 'rate_limited':
+        return `${error.message} Nothing was charged.`
     }
   }
   return "We couldn't start the payment. Please try again."

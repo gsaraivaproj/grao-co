@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -30,6 +30,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_130000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["token"], name: "index_carts_on_token", unique: true
+  end
+
+  create_table "demo_resets", force: :cascade do |t|
+    t.datetime "ran_at", null: false
+    t.jsonb "counts", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ran_at"], name: "index_demo_resets_on_ran_at"
   end
 
   create_table "order_items", force: :cascade do |t|

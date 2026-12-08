@@ -36,6 +36,12 @@ plugin :tmp_restart
 
 # Run the Solid Queue supervisor inside of Puma for single-server deployments.
 plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]
+# Fork mode (the default) gives the supervisor, worker, dispatcher and
+# scheduler a process each. On Fly's small machine that is four more Ruby
+# processes in a few hundred megabytes, so fly.toml asks for "async": the same
+# pieces as threads inside Puma. The job load is a sweep a minute and a few
+# webhooks, which threads handle without competing with requests.
+solid_queue_mode ENV.fetch("SOLID_QUEUE_MODE", "fork").to_sym if ENV["SOLID_QUEUE_IN_PUMA"]
 
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.

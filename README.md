@@ -6,6 +6,8 @@ A small specialty coffee shop: browse single-origin beans, pick a grind and a ba
 
 Rails 8 API + React/TypeScript. Work is tracked as one GitHub issue per pull request.
 
+**Live demo: https://grao-co.fly.dev** (Stripe test mode: pay with 4242 4242 4242 4242, any future expiry date and any security code; nothing is charged). The machine sleeps when nobody visits, so the first page after a quiet spell takes several seconds (about 7.5 s measured). The demo resets itself once a day.
+
 ## Run it locally
 
 Requirements: Ruby 3.4.9 and Node 26 (versions pinned in `.tool-versions`), and PostgreSQL 16 — either a local server or the one in `docker-compose.yml`.
@@ -41,6 +43,21 @@ stripe listen --forward-to localhost:3000/api/stripe/webhooks \
 Which payment methods the Payment Element offers is set in the Stripe Dashboard (the API refuses a per-request list).
 
 Orders are only marked paid by those webhooks ([ADR-0003](docs/adr/0003-stripe-webhooks-are-the-source-of-truth.md)).
+
+## Deployment (Fly.io + Neon)
+
+The public demo runs on one Fly.io machine, with PostgreSQL on Neon; [ADR-0004](docs/adr/0004-running-the-public-demo.md) explains the choices (machine size, sleeping, the pooler, the daily reset, the rate limits).
+
+- `Dockerfile` builds the frontend in a Node stage and Rails serves it: the hashed assets from `public/`, and `index.html` for every page URL.
+- `fly.toml` holds everything that is not secret. The secrets are set with `fly secrets`: `DATABASE_URL` and `QUEUE_DATABASE_URL` (Neon's **pooled** URLs for the app's database and Solid Queue's), `SECRET_KEY_BASE`, `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`.
+- `bin/release` runs on every deploy, before the new version starts: `db:prepare` over Neon's direct endpoint (migrations need a session lock the pooler cannot hold), seeding the catalog into a new database.
+- Stripe's webhook endpoint is `https://grao-co.fly.dev/api/stripe/webhooks`, subscribed to the five events the app handles.
+
+```sh
+fly deploy --ha=false --build-arg VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...   # the publishable key is compiled into the bundle
+```
+
+`--ha=false` keeps it to one machine: Fly's first deploy otherwise starts a second one, which would double the cost and split the in-memory rate limits. The health check is `GET /api/health` (Rails and a database round trip); a deploy only goes live once it passes.
 
 ## Tests
 
@@ -104,13 +121,21 @@ STRIPE_SECRET_KEY=sk_test_...
 VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...
 ```
 
-`bin/e2e` refuses live keys. It rebuilds `grao_co_e2e` databases from the seeds, starts the API (with its Solid Queue jobs) on :3055, Vite on :5174 and `stripe listen` forwarding the webhooks to the API (no `stripe login` needed: it uses the secret key), then runs three purchases in Chromium, typing into Stripe's real Payment Element:
+`bin/e2e` refuses live keys. It rebuilds `grao_co_e2e` databases from the seeds, starts the API (with its Solid Queue jobs) on :3055, Vite on :5174 and `stripe listen` forwarding the webhooks to the API (no `stripe login` needed: it uses the secret key), then runs three purchases (and a few page checks) in Chromium, typing into Stripe's real Payment Element:
 
 | Card | What is checked |
 | --- | --- |
 | 4242 4242 4242 4242 | Browse → add to cart → checkout → pay; the order page says paid only after Stripe's webhook was processed, shows "Visa ending in 4242", and the cart is empty |
 | 4000 0000 0000 0002, then 4242 | The decline keeps the buyer on the payment step with Stripe's message; the `payment_failed` webhook marks the order failed; the second card pays the same order |
 | 4000 0025 0000 3155 | Stripe's 3-D Secure test challenge is completed, then the order is paid |
+
+The same tests check a deployed copy, against its own webhook endpoint (the order is only paid if the deployed app received Stripe's webhook):
+
+```sh
+cd frontend && E2E_BASE_URL=https://grao-co.fly.dev npx playwright test
+```
+
+`e2e/pages.spec.ts` also checks the test-mode banner and the not-found pages.
 
 These tests are **not part of CI** and not a required check: CI has no Stripe keys, and they depend on Stripe's servers. Run them before changing anything in checkout, payments or webhooks.
 

@@ -82,6 +82,30 @@ describe('useCart', () => {
     expect(result.current.cart?.items[0]?.quantity).toBe(2)
   })
 
+  it('passes on how long to wait when the server limits the requests', async () => {
+    const { backend, filter250, wrapper } = setup()
+    const itemId = backend.seed(filter250.id, 2)
+    const { result } = renderHook(() => useCart(), { wrapper })
+    await waitFor(() => {
+      expect(result.current.cart).toBeDefined()
+    })
+    backend.failNextWrite({
+      status: 429,
+      body: {
+        error: { code: 'rate_limited', message: 'Too many requests. Please wait 20 seconds and try again.' },
+      },
+    })
+
+    act(() => {
+      result.current.setQuantity(itemId, 3)
+    })
+
+    await waitFor(() => {
+      expect(result.current.error).toBe('Too many requests. Please wait 20 seconds and try again.')
+    })
+    expect(result.current.cart?.items[0]?.quantity).toBe(2)
+  })
+
   it('removes a line at once and restores it if the request fails', async () => {
     const { backend, wholeBean250, wrapper } = setup()
     const itemId = backend.seed(wholeBean250.id, 1)
