@@ -121,13 +121,21 @@ STRIPE_SECRET_KEY=sk_test_...
 VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...
 ```
 
-`bin/e2e` refuses live keys. It rebuilds `grao_co_e2e` databases from the seeds, starts the API (with its Solid Queue jobs) on :3055, Vite on :5174 and `stripe listen` forwarding the webhooks to the API (no `stripe login` needed: it uses the secret key), then runs three purchases in Chromium, typing into Stripe's real Payment Element:
+`bin/e2e` refuses live keys. It rebuilds `grao_co_e2e` databases from the seeds, starts the API (with its Solid Queue jobs) on :3055, Vite on :5174 and `stripe listen` forwarding the webhooks to the API (no `stripe login` needed: it uses the secret key), then runs three purchases (and a few page checks) in Chromium, typing into Stripe's real Payment Element:
 
 | Card | What is checked |
 | --- | --- |
 | 4242 4242 4242 4242 | Browse → add to cart → checkout → pay; the order page says paid only after Stripe's webhook was processed, shows "Visa ending in 4242", and the cart is empty |
 | 4000 0000 0000 0002, then 4242 | The decline keeps the buyer on the payment step with Stripe's message; the `payment_failed` webhook marks the order failed; the second card pays the same order |
 | 4000 0025 0000 3155 | Stripe's 3-D Secure test challenge is completed, then the order is paid |
+
+The same tests check a deployed copy, against its own webhook endpoint (the order is only paid if the deployed app received Stripe's webhook):
+
+```sh
+cd frontend && E2E_BASE_URL=https://grao-co.fly.dev npx playwright test
+```
+
+`e2e/pages.spec.ts` also checks the test-mode banner and the not-found pages.
 
 These tests are **not part of CI** and not a required check: CI has no Stripe keys, and they depend on Stripe's servers. Run them before changing anything in checkout, payments or webhooks.
 
