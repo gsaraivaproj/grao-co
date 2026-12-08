@@ -2,7 +2,7 @@
 # DATABASE_URL, QUEUE_DATABASE_URL, SECRET_KEY_BASE, STRIPE_SECRET_KEY and
 # STRIPE_WEBHOOK_SECRET are Fly secrets (`fly secrets list` shows their
 # names). Deploy with:
-#   fly deploy --build-arg VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...
+#   fly deploy --ha=false --build-arg VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...
 app = "grao-co"
 # Next to Neon's us-east-1 region, so each query is a short round trip.
 primary_region = "iad"
@@ -32,10 +32,12 @@ console_command = "/rails/bin/rails console"
 [http_service]
   internal_port = 8080
   force_https = true
-  # The machine sleeps when nobody visits and wakes on the next request.
-  # "suspend" keeps its memory, so waking takes well under a second instead
-  # of a fresh Rails boot; nothing runs, and Neon's database can sleep too.
-  auto_stop_machines = "suspend"
+  # The machine stops when nobody visits and boots on the next request;
+  # while it is stopped nothing polls Neon, so its compute sleeps too.
+  # "stop", not "suspend": resuming a suspended machine after a few minutes
+  # took 12 s and failed health checks and a checkout, because the process
+  # came back holding database connections that were long gone (ADR-0004).
+  auto_stop_machines = "stop"
   auto_start_machines = true
   min_machines_running = 0
   processes = ["app"]

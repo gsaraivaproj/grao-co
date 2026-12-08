@@ -6,7 +6,7 @@ A small specialty coffee shop: browse single-origin beans, pick a grind and a ba
 
 Rails 8 API + React/TypeScript. Work is tracked as one GitHub issue per pull request.
 
-**Live demo: https://grao-co.fly.dev** (Stripe test mode: pay with 4242 4242 4242 4242, any future expiry date and any security code; nothing is charged). The machine sleeps when nobody visits, so the first page after a quiet spell can take a second longer. The demo resets itself once a day.
+**Live demo: https://grao-co.fly.dev** (Stripe test mode: pay with 4242 4242 4242 4242, any future expiry date and any security code; nothing is charged). The machine sleeps when nobody visits, so the first page after a quiet spell takes several seconds (about 7.5 s measured). The demo resets itself once a day.
 
 ## Run it locally
 
@@ -54,10 +54,10 @@ The public demo runs on one Fly.io machine, with PostgreSQL on Neon; [ADR-0004](
 - Stripe's webhook endpoint is `https://grao-co.fly.dev/api/stripe/webhooks`, subscribed to the five events the app handles.
 
 ```sh
-fly deploy --build-arg VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...   # the publishable key is compiled into the bundle
+fly deploy --ha=false --build-arg VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...   # the publishable key is compiled into the bundle
 ```
 
-The health check is `GET /api/health` (Rails and a database round trip); a deploy only goes live once it passes.
+`--ha=false` keeps it to one machine: Fly's first deploy otherwise starts a second one, which would double the cost and split the in-memory rate limits. The health check is `GET /api/health` (Rails and a database round trip); a deploy only goes live once it passes.
 
 ## Tests
 
