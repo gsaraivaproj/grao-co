@@ -1,14 +1,28 @@
 # syntax=docker/dockerfile:1
-# check=error=true
+# check=error=true;skip=SecretsUsedInArgOrEnv
+# (the only build argument with KEY in its name is the publishable key, which is public)
 
-# This Dockerfile is designed for production, not development. Use with Kamal or build'n'run by hand:
-# docker build -t grao_co .
-# docker run -d -p 80:80 -e SECRET_KEY_BASE=<a long random value> --name grao_co grao_co
+# The production image (Fly.io, see fly.toml): the Rails API, with the React
+# frontend built into it so that Rails serves both from one origin (ADR-0001).
+# fly deploy builds it with the Stripe publishable key as a build argument:
+#   fly deploy --build-arg VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...
+# It is the only Stripe value the browser sees, and it is public by design.
 
-# For a containerized dev environment, see Dev Containers: https://guides.rubyonrails.org/getting_started_with_devcontainer.html
-
-# Make sure RUBY_VERSION matches the Ruby version in .ruby-version
+# Keep these in step with .tool-versions.
 ARG RUBY_VERSION=3.4.9
+ARG NODE_VERSION=26.8.1
+
+# Builds the frontend: type-checks it and writes the bundle to /frontend/dist.
+FROM docker.io/library/node:$NODE_VERSION-slim AS frontend
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+ARG VITE_STRIPE_PUBLISHABLE_KEY=""
+ENV VITE_API_BASE_URL=/api \
+    VITE_STRIPE_PUBLISHABLE_KEY=$VITE_STRIPE_PUBLISHABLE_KEY
+RUN npm run build
+
 FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
 
 # Rails app lives here
@@ -24,7 +38,7 @@ RUN apt-get update -qq && \
 ENV RAILS_ENV="production" \
     BUNDLE_DEPLOYMENT="1" \
     BUNDLE_PATH="/usr/local/bundle" \
-    BUNDLE_WITHOUT="development" \
+    BUNDLE_WITHOUT="development:test" \
     LD_PRELOAD="/usr/local/lib/libjemalloc.so"
 
 # Throw-away build stage to reduce size of final image
@@ -47,12 +61,18 @@ RUN bundle install && \
 # Copy application code
 COPY . .
 
+# The built frontend: its files go to public/, which Rails serves as static
+# files, except index.html, which FrontendController serves without the
+# year-long cache public/ gets. The frontend's sources stay out of the image.
+COPY --from=frontend /frontend/dist /tmp/frontend-dist
+RUN rm -rf frontend && mkdir -p frontend/dist && \
+    mv /tmp/frontend-dist/index.html frontend/dist/index.html && \
+    cp -R /tmp/frontend-dist/. public/ && \
+    rm -rf /tmp/frontend-dist
+
 # Precompile bootsnap code for faster boot times.
 # -j 1 disable parallel compilation to avoid a QEMU bug: https://github.com/rails/bootsnap/issues/495
 RUN bundle exec bootsnap precompile -j 1 app/ lib/
-
-
-
 
 # Final stage for app image
 FROM base
@@ -66,9 +86,10 @@ USER 1000:1000
 COPY --chown=rails:rails --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --chown=rails:rails --from=build /rails /rails
 
-# Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]
 
-# Start server via Thruster by default, this can be overwritten at runtime
-EXPOSE 80
+# Thruster (gzip, static file caching) listens on HTTP_PORT and passes the
+# rest to Puma. Port 8080, not 80: the app runs as a non-root user.
+ENV HTTP_PORT=8080
+EXPOSE 8080
 CMD ["./bin/thrust", "./bin/rails", "server"]

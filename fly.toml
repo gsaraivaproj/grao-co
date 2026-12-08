@@ -1,0 +1,58 @@
+# Fly.io configuration for the public demo (ADR-0001). Secrets are not here:
+# DATABASE_URL, QUEUE_DATABASE_URL, SECRET_KEY_BASE, STRIPE_SECRET_KEY and
+# STRIPE_WEBHOOK_SECRET are Fly secrets (`fly secrets list` shows their
+# names). Deploy with:
+#   fly deploy --build-arg VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...
+app = "grao-co"
+# Next to Neon's us-east-1 region, so each query is a short round trip.
+primary_region = "iad"
+console_command = "/rails/bin/rails console"
+
+[build]
+
+[deploy]
+  # Creates or migrates the databases over Neon's direct endpoint before the
+  # new version starts (see bin/release).
+  release_command = "./bin/release"
+  strategy = "immediate"
+
+[env]
+  APP_HOST = "grao-co.fly.dev"
+  RAILS_LOG_LEVEL = "info"
+  # Solid Queue (the expiry sweep, the demo reset, Stripe events) runs inside
+  # Puma, as threads (config/puma.rb).
+  SOLID_QUEUE_IN_PUMA = "1"
+  SOLID_QUEUE_MODE = "async"
+  RAILS_MAX_THREADS = "3"
+  DB_POOL = "10"
+  # Rails already logs every request (with order tokens filtered out);
+  # Thruster's own request log would repeat each path in full.
+  LOG_REQUESTS = "false"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # The machine sleeps when nobody visits and wakes on the next request.
+  # "suspend" keeps its memory, so waking takes well under a second instead
+  # of a fresh Rails boot; nothing runs, and Neon's database can sleep too.
+  auto_stop_machines = "suspend"
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 20
+    hard_limit = 25
+
+  # Rails and the database: a deploy only goes live once a query succeeds.
+  [[http_service.checks]]
+    method = "GET"
+    path = "/api/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "20s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

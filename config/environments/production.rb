@@ -34,14 +34,18 @@ Rails.application.configure do
   # Change to "debug" to log everything (including potentially personally-identifiable information!).
   config.log_level = ENV.fetch("RAILS_LOG_LEVEL", "info")
 
-  # Prevent health checks from clogging up the logs.
+  # Prevent health checks from clogging up the logs: Fly's check calls
+  # /api/health every 30 seconds.
   config.silence_healthcheck_path = "/up"
+  config.middleware.insert_before Rails::Rack::Logger, Rails::Rack::SilenceRequest, path: "/api/health"
 
   # Don't log any deprecations.
   config.active_support.report_deprecations = false
 
-  # Replace the default in-process memory cache store with a durable alternative.
-  config.cache_store = :solid_cache_store
+  # Nothing is cached across requests; the rate limiter keeps its own
+  # counters (config/initializers/rack_attack.rb). One machine runs the app,
+  # so an in-process store is enough and keeps the database out of it.
+  config.cache_store = :memory_store
 
   # Replace the default in-process and non-durable queuing backend for Active Job.
   config.active_job.queue_adapter = :solid_queue
@@ -73,12 +77,11 @@ Rails.application.configure do
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [ :id ]
 
-  # Enable DNS rebinding protection and other `Host` header attacks.
-  # config.hosts = [
-  #   "example.com",     # Allow requests from example.com
-  #   /.*\.example\.com/ # Allow requests from subdomains like `www.example.com`
-  # ]
-  #
-  # Skip DNS rebinding protection for the default health check endpoint.
-  # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+  # Only answer for the shop's own host (APP_HOST, set in fly.toml), which
+  # stops Host header attacks. Fly's health checks call the machine by its
+  # private address, so the health endpoints are let through.
+  if ENV["APP_HOST"].present?
+    config.hosts << ENV["APP_HOST"]
+    config.host_authorization = { exclude: ->(request) { request.path.in?(%w[/up /api/health]) } }
+  end
 end
