@@ -19,3 +19,12 @@ export function stripePublishableKey(): string | null {
   if (!key.startsWith('pk_') || key === 'pk_test_replace_me') return null
   return key
 }
+
+/**
+ * True when payments go to Stripe's test mode (a pk_test_ key), where only
+ * Stripe's test cards work and nothing is charged. The shop then says so on
+ * every page, with the card to use.
+ */
+export function isStripeTestMode(): boolean {
+  return stripePublishableKey()?.startsWith('pk_test_') ?? false
+}
