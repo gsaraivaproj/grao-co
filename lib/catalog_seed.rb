@@ -16,18 +16,36 @@ class CatalogSeed
     end
   end
 
+  # { sku => the stock a new variant starts with }, for every bag in the
+  # catalog. The demo reset (DemoReset) puts the shelves back to these.
+  def starting_stock
+    @catalog.each_with_object({}) do |coffee, stock|
+      each_variant(coffee) { |sku, _grind, weight_grams, _price_cents| stock[sku] = initial_stock(coffee, weight_grams) }
+    end
+  end
+
   private
+
+  def each_variant(coffee)
+    coffee.fetch("price_cents").each do |weight_grams, price_cents|
+      GRIND_CODES.each do |grind, grind_code|
+        yield "#{coffee.fetch("sku_code")}-#{grind_code}-#{weight_grams}", grind, weight_grams, price_cents
+      end
+    end
+  end
+
+  def initial_stock(coffee, weight_grams)
+    coffee.dig("stock", weight_grams) || DEFAULT_STOCK.fetch(weight_grams)
+  end
 
   def seed_coffee(coffee)
     product = Product.find_or_initialize_by(slug: coffee.fetch("slug"))
     product.update!(coffee.slice("name", "origin", "roast", "tasting_notes", "description"))
 
-    coffee.fetch("price_cents").each do |weight_grams, price_cents|
-      GRIND_CODES.each do |grind, grind_code|
-        variant = product.variants.find_or_initialize_by(sku: "#{coffee.fetch("sku_code")}-#{grind_code}-#{weight_grams}")
-        variant.stock = coffee.dig("stock", weight_grams) || DEFAULT_STOCK.fetch(weight_grams) if variant.new_record?
-        variant.update!(grind:, weight_grams:, price_cents:)
-      end
+    each_variant(coffee) do |sku, grind, weight_grams, price_cents|
+      variant = product.variants.find_or_initialize_by(sku:)
+      variant.stock = initial_stock(coffee, weight_grams) if variant.new_record?
+      variant.update!(grind:, weight_grams:, price_cents:)
     end
   end
 end

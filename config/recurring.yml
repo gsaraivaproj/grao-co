@@ -10,6 +10,11 @@ development:
 
 production:
   <<: *shared
+  # The public demo's daily reset; the job itself checks that a day has
+  # passed (see ResetDemoJob for why it is not a fixed daily schedule).
+  reset_demo:
+    class: ResetDemoJob
+    schedule: every 10 minutes
   clear_solid_queue_finished_jobs:
     command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
     schedule: every hour at minute 12

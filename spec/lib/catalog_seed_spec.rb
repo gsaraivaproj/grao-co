@@ -29,4 +29,11 @@ RSpec.describe CatalogSeed do
     expect { seed.call }.not_to change { [ Product.count, Variant.count ] }
     expect(Variant.find_by!(sku: "HUI-WB-250").stock).to eq(3)
   end
+
+  it "knows the stock every bag starts with, which is what a new variant gets" do
+    seed.call
+
+    expect(seed.starting_stock).to eq(Variant.pluck(:sku, :stock).to_h)
+    expect(seed.starting_stock.values_at("HUI-WB-250", "HUI-ES-1000")).to eq([ 40, 12 ])
+  end
 end
