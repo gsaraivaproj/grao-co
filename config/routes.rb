@@ -19,4 +19,11 @@ Rails.application.routes.draw do
 
   # Process liveness for the load balancer; does not touch the database.
   get "up" => "rails/health#show", as: :rails_health_check
+
+  # Every other page URL loads the frontend, which routes it in the browser.
+  # A path with a file extension is a missing file, and gets a plain 404
+  # rather than the app's HTML.
+  frontend_page = ->(request) { File.extname(request.path).empty? }
+  root "frontend#show"
+  get "*frontend_path", to: "frontend#show", format: false, constraints: frontend_page
 end
