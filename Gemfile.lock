@@ -200,6 +200,8 @@ GEM
     raabro (1.5.0)
     racc (1.8.1)
     rack (3.2.9)
+    rack-attack (6.8.0)
+      rack (>= 1.0, < 4)
     rack-session (2.1.2)
       base64 (>= 0.1.0)
       rack (>= 3.0.0)
@@ -301,10 +303,6 @@ GEM
       rubocop-rails (>= 2.30)
     ruby-progressbar (1.13.0)
     securerandom (0.4.1)
-    solid_cache (1.0.10)
-      activejob (>= 7.2)
-      activerecord (>= 7.2)
-      railties (>= 7.2)
     solid_queue (1.7.2)
       activejob (>= 7.1)
       activerecord (>= 7.1)
@@ -361,10 +359,10 @@ DEPENDENCIES
   factory_bot_rails
   pg (~> 1.1)
   puma (>= 5.0)
+  rack-attack (~> 6.8)
   rails (~> 8.1.4, >= 8.1.4.1)
   rspec-rails (~> 8.0)
   rubocop-rails-omakase
-  solid_cache
   solid_queue
   stripe (~> 21.1)
   thruster

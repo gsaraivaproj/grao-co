@@ -18,7 +18,6 @@ mkdir -p "$logs"
 
 export RAILS_ENV=production
 export DATABASE_URL="postgres:///grao_co_load"
-export CACHE_DATABASE_URL="postgres:///grao_co_load_cache"
 export QUEUE_DATABASE_URL="postgres:///grao_co_load_queue"
 # Throwaway values for a local production-mode process; nothing here is real.
 SECRET_KEY_BASE="$(openssl rand -hex 64)"
@@ -27,6 +26,9 @@ export STRIPE_SECRET_KEY=sk_test_load_fake
 export STRIPE_WEBHOOK_SECRET=whsec_load_fake
 export STRIPE_API_BASE="http://127.0.0.1:${STRIPE_PORT}"
 export RAILS_LOG_LEVEL="${RAILS_LOG_LEVEL:-warn}"
+# Every virtual user comes from 127.0.0.1: the per-client rate limits would
+# measure themselves instead of the app.
+export RATE_LIMITS=off
 
 echo "== Preparing the load-test databases"
 {

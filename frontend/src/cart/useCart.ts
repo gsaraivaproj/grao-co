@@ -10,6 +10,8 @@ export function cartErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === 'insufficient_stock') return "We don't have that many bags left."
     if (error.status === 404) return 'That item is no longer in your cart.'
+    // The server says how long to wait.
+    if (error.code === 'rate_limited') return error.message
   }
   return "We couldn't update your cart. Please try again."
 }

@@ -193,6 +193,27 @@ describe('Checkout page', () => {
     expect(screen.getByRole('button', { name: 'Continue to payment' })).toBeEnabled()
   })
 
+  it('says how long to wait when the server limits checkouts', async () => {
+    const { user } = setup({
+      checkout: () =>
+        HttpResponse.json(
+          {
+            error: {
+              code: 'rate_limited',
+              message: 'Too many requests. Please wait 42 seconds and try again.',
+            },
+          },
+          { status: 429 },
+        ),
+    })
+    await fillAndContinue(user)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Too many requests. Please wait 42 seconds and try again. Nothing was charged.',
+    )
+    expect(screen.getByRole('button', { name: 'Continue to payment' })).toBeEnabled()
+  })
+
   it('says payments are not set up when there is no Stripe key, not a dead form', async () => {
     vi.stubEnv('VITE_STRIPE_PUBLISHABLE_KEY', '')
     setup()
