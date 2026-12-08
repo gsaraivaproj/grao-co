@@ -25,8 +25,8 @@ function serveOrder(...versions: Order[]) {
   return { reads: () => reads }
 }
 
-function renderOrderPage() {
-  const view = renderApp(`/orders/${TOKEN}`)
+function renderOrderPage(search = '') {
+  const view = renderApp(`/orders/${TOKEN}${search}`)
   // Polling runs on fake timers; user events must advance them too.
   return { ...view, user: userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) }) }
 }
@@ -137,6 +137,25 @@ describe('Order page', () => {
     expect(alert).toHaveTextContent("The payment didn't go through")
     expect(alert).toHaveTextContent('Your card was declined. Nothing was charged.')
     expect(screen.getByRole('link', { name: 'Try again' })).toHaveAttribute('href', '/checkout')
+  })
+
+  it('keeps waiting on a failed order when the buyer just paid with another card', async () => {
+    // The first card's decline marked the order failed; the second card's
+    // webhook has not arrived yet when the page first loads.
+    const declined = orderFixture({ status: 'failed', failureMessage: 'Your card was declined.' })
+    const order = serveOrder(declined, declined, paid)
+    renderOrderPage('?redirect_status=succeeded')
+
+    expect(
+      await screen.findByRole('heading', { name: 'Confirming your payment…' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText("The payment didn't go through")).not.toBeInTheDocument()
+    await wait(POLL_INTERVAL_MS * 2)
+
+    expect(
+      await screen.findByRole('heading', { name: 'Thank you, your order is confirmed' }),
+    ).toBeInTheDocument()
+    expect(order.reads()).toBe(3)
   })
 
   it('explains an order that expired before it was paid', async () => {

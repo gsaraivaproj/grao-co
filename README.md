@@ -33,8 +33,12 @@ Everything environment-specific comes from environment variables; nothing secret
 The shop runs without Stripe keys: the catalog and the cart work, and checkout says payments are not configured. To take test payments, put test-mode keys in `.env` (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`) and `frontend/.env` (`VITE_STRIPE_PUBLISHABLE_KEY`), and forward Stripe's webhooks to the API with the [Stripe CLI](https://docs.stripe.com/stripe-cli):
 
 ```sh
-stripe listen --forward-to localhost:3000/api/stripe/webhooks   # prints the whsec_ secret for .env
+stripe listen --forward-to localhost:3000/api/stripe/webhooks \
+  --events payment_intent.succeeded,payment_intent.payment_failed,payment_intent.canceled,charge.succeeded,charge.refunded
+# prints the whsec_ secret for .env
 ```
+
+Which payment methods the Payment Element offers is set in the Stripe Dashboard (the API refuses a per-request list).
 
 Orders are only marked paid by those webhooks ([ADR-0003](docs/adr/0003-stripe-webhooks-are-the-source-of-truth.md)).
 
@@ -47,3 +51,68 @@ bin/ci                       # every check CI runs: RuboCop, RSpec, ESLint, tsc,
 ```
 
 Every pull request runs the same checks in GitHub Actions; a red check blocks the merge.
+
+## Proofs
+
+The claims above, measured. Each one can be re-run with the command next to it.
+
+### Nobody gets the last bag twice
+
+`bundle exec rspec spec/concurrency` (part of the normal suite and of CI). These specs run real threads, each on its own PostgreSQL connection, outside the per-test transaction, so the database decides the races exactly as in production:
+
+- `checkout_spec.rb`: four buyers, each with the last bag in their own cart, send `POST /api/checkout` at the same moment through the whole Rack stack (cookie, controller, `Checkout`, the stubbed Stripe call). Exactly one gets `201`; the others get `409 insufficient_stock`; the stock ends at 0, never below; the losers leave no order, reservation or PaymentIntent behind. Removing the `stock >= n` condition from the stock update makes it fail.
+- `stock_reservation_spec.rb`: the same race on `Reservation.take!` alone, a double release by two sweeps, and two checkouts taking shared variants in opposite orders without deadlocking.
+- `order_transitions_spec.rb`: a payment and an expiry racing for the same order; exactly one wins.
+
+### Load test (k6)
+
+```sh
+script/load/run                             # 20 virtual users, 60 s at full load
+FAKE_STRIPE_LATENCY_MS=300 script/load/run  # each PaymentIntent call takes 300 ms
+```
+
+It needs [k6](https://k6.io). The script starts the API in **production mode** (eager loading, quiet logs, Puma's default single process) on its own `grao_co_load` databases, built from the seeds with stock raised so the run never sells out. Each k6 iteration is a new visitor: list the catalog, open a coffee, add a bag, check out. Checkout does all its real work (order, reservation, conditional stock update in PostgreSQL); only the PaymentIntent call goes to `script/load/fake_stripe.ru`, a local stand-in. Stripe's test mode is the wrong target: thousands of PaymentIntents would flood the test dashboard and hit its rate limit, so the run would measure Stripe's limiter instead of this app. The stand-in can add Stripe's wait back (`FAKE_STRIPE_LATENCY_MS`), because leaving it out would flatter checkout.
+
+Results on 2026-12-06, 20 virtual users with no think time, 80 s per run, on an Apple M5 Pro laptop (15 cores, 24 GB RAM) running k6, Rails and PostgreSQL 16 together:
+
+| Run | p95 catalog | p95 product | p95 cart add | p95 checkout | Throughput | Errors |
+| --- | --- | --- | --- | --- | --- | --- |
+| Stripe answers at once, 3 Puma threads | 31 ms | 30 ms | 33 ms | 36 ms | 742 req/s, 186 checkouts/s | 0 of 59,384 |
+| Stripe takes 300 ms, 3 Puma threads | 1.32 s | 663 ms | 1.00 s | 1.64 s | 35 req/s, 8.8 checkouts/s | 0 of 2,828 |
+| Stripe takes 300 ms, 10 Puma threads (`RAILS_MAX_THREADS=10`) | 258 ms | 358 ms | 370 ms | 617 ms | 103 req/s, 25.7 checkouts/s | 0 of 8,232 |
+
+After the first run, every one of the 14,846 orders had exactly one active reservation, and every variant's stock plus its reserved quantity still added up to the starting stock.
+
+What these numbers mean, and what they don't:
+
+- **It is a laptop, not a server.** k6, Puma and PostgreSQL shared the same machine, over loopback, with no TLS, no proxy and no network between them. Absolute numbers will be different on Fly.io; what carries over is the shape.
+- **The app's own work is cheap.** With Stripe out of the way, a checkout (reserve stock, write the order, update stock with a conditional `UPDATE`) costs about the same as reading the catalog.
+- **The Stripe call sets the limit.** Each checkout holds a Puma thread while it waits for Stripe, so one process tops out near threads ÷ Stripe latency (3 ÷ 0.3 s = 10 checkouts/s), and every other request queues behind them. More threads (or processes) is the lever, within the database's connection limit. The load test found that the app was not even reaching that limit at first: building a new Stripe client per call made concurrent calls run one after another (3.2 checkouts/s); one shared client fixed it.
+- **300 ms is an assumption** for Stripe's PaymentIntent creation, not a measurement.
+- **Not covered:** Stripe's own limits, webhook processing under load, the expiry sweep, the frontend.
+
+### End to end, with Stripe's real test mode (Playwright)
+
+```sh
+bin/e2e            # or bin/e2e --headed to watch
+```
+
+It needs the [Stripe CLI](https://docs.stripe.com/stripe-cli) and Stripe **test** keys in a file outside the repo, `~/.config/grao-co/stripe.env` by default (or point `GRAO_STRIPE_ENV` at another):
+
+```sh
+STRIPE_SECRET_KEY=sk_test_...
+VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...
+```
+
+`bin/e2e` refuses live keys. It rebuilds `grao_co_e2e` databases from the seeds, starts the API (with its Solid Queue jobs) on :3055, Vite on :5174 and `stripe listen` forwarding the webhooks to the API (no `stripe login` needed: it uses the secret key), then runs three purchases in Chromium, typing into Stripe's real Payment Element:
+
+| Card | What is checked |
+| --- | --- |
+| 4242 4242 4242 4242 | Browse → add to cart → checkout → pay; the order page says paid only after Stripe's webhook was processed, shows "Visa ending in 4242", and the cart is empty |
+| 4000 0000 0000 0002, then 4242 | The decline keeps the buyer on the payment step with Stripe's message; the `payment_failed` webhook marks the order failed; the second card pays the same order |
+| 4000 0025 0000 3155 | Stripe's 3-D Secure test challenge is completed, then the order is paid |
+
+These tests are **not part of CI** and not a required check: CI has no Stripe keys, and they depend on Stripe's servers. Run them before changing anything in checkout, payments or webhooks.
+
+The first runs, and debugging them, found four real bugs, each fixed with its own test: every checkout failed against Stripe's current API (`payment_method_types` is refused); a buyer who paid with a second card after a decline was told "The payment didn't go through" and the page stopped checking; the PaymentIntent idempotency key used the order id, which repeats across databases on the same Stripe account; and `bin/setup` left a new development queue database without Solid Queue's tables, so webhooks could not be processed.
+

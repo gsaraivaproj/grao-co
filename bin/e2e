@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Runs the Playwright end-to-end tests against the real app and Stripe's test
+# mode: a fresh database, the Rails API with its Solid Queue jobs, Vite, and
+# `stripe listen` forwarding Stripe's webhooks to the API. Everything stops
+# when the tests finish.
+#
+# Needs Stripe TEST keys in a file outside the repo (default
+# ~/.config/grao-co/stripe.env, or set GRAO_STRIPE_ENV):
+#   STRIPE_SECRET_KEY=sk_test_...
+#   VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...
+# and the Stripe CLI (no `stripe login` needed: the secret key is passed to it).
+# Extra arguments go to `playwright test`, e.g. `bin/e2e --headed`.
+#
+# Not part of CI: it needs real keys and reaches Stripe over the network.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+keys_file="${GRAO_STRIPE_ENV:-$HOME/.config/grao-co/stripe.env}"
+if [[ ! -r "$keys_file" ]]; then
+  echo "bin/e2e: no Stripe test keys at $keys_file (see the comment at the top of bin/e2e)" >&2
+  exit 1
+fi
+set -a
+# shellcheck disable=SC1090
+source "$keys_file"
+set +a
+# Refuse live keys: these tests create real PaymentIntents.
+if [[ "${STRIPE_SECRET_KEY:-}" != sk_test_* || "${VITE_STRIPE_PUBLISHABLE_KEY:-}" != pk_test_* ]]; then
+  echo "bin/e2e: $keys_file must set test-mode STRIPE_SECRET_KEY (sk_test_) and VITE_STRIPE_PUBLISHABLE_KEY (pk_test_)" >&2
+  exit 1
+fi
+
+API_PORT="${E2E_API_PORT:-3055}"
+WEB_PORT="${E2E_WEB_PORT:-5174}"
+logs=tmp/e2e
+mkdir -p "$logs"
+
+# Its own databases, rebuilt from the seeds on every run, so the tests always
+# start from the same catalog and never touch development data.
+export RAILS_ENV=development
+export DATABASE_URL="postgres:///grao_co_e2e"
+export QUEUE_DATABASE_URL="postgres:///grao_co_e2e_queue"
+export SOLID_QUEUE_IN_PUMA=1
+export API_PROXY_TARGET="http://localhost:${API_PORT}"
+export E2E_BASE_URL="http://localhost:${WEB_PORT}"
+
+echo "== Preparing the e2e databases"
+# Two commands: a db:prepare in the same process as db:drop seeds before the
+# schema is back.
+{ bin/rails db:drop && bin/rails db:prepare; } >"$logs/db.log" 2>&1 || { cat "$logs/db.log" >&2; exit 1; }
+
+# The signing secret of the CLI's forwarding endpoint (the same on every run
+# for this key), so the API can verify the webhooks it forwards.
+STRIPE_WEBHOOK_SECRET="$(stripe listen --api-key "$STRIPE_SECRET_KEY" --print-secret)"
+export STRIPE_WEBHOOK_SECRET
+
+# Each background job gets its own process group (set -m), so stopping one
+# stops everything it spawned (npm's Vite, the stripe | sed pipeline) without
+# signalling whoever called this script.
+set -m
+stop_all() {
+  for pid in $(jobs -p); do
+    kill -- "-$pid" 2>/dev/null || true
+  done
+  wait 2>/dev/null || true
+}
+trap stop_all EXIT
+
+echo "== Starting stripe listen, the API on :$API_PORT and Vite on :$WEB_PORT (logs in $logs/)"
+# Its banner repeats the signing secret; keep that out of the log file.
+# Only the events the API handles (StripeEventHandler::HANDLERS).
+events=payment_intent.succeeded,payment_intent.payment_failed,payment_intent.canceled,charge.succeeded,charge.refunded
+stripe listen --api-key "$STRIPE_SECRET_KEY" --events "$events" \
+  --forward-to "localhost:${API_PORT}/api/stripe/webhooks" 2>&1 \
+  | sed -El 's/whsec_[[:alnum:]]+/whsec_[redacted]/g' >"$logs/stripe.log" &
+bin/rails server -p "$API_PORT" --pid tmp/pids/e2e.pid >"$logs/rails.log" 2>&1 &
+npm --prefix frontend run dev -- --port "$WEB_PORT" --strictPort >"$logs/vite.log" 2>&1 &
+
+wait_for() {
+  for _ in $(seq 60); do
+    curl -fsS -o /dev/null "$1" 2>/dev/null && return 0
+    sleep 1
+  done
+  echo "bin/e2e: $1 did not come up; see $logs/" >&2
+  exit 1
+}
+wait_for "http://localhost:${API_PORT}/api/health"
+wait_for "$E2E_BASE_URL"
+stripe_ready() {
+  for _ in $(seq 30); do
+    grep -q "Ready!" "$logs/stripe.log" && return 0
+    sleep 1
+  done
+  echo "bin/e2e: stripe listen is not forwarding webhooks; see $logs/stripe.log" >&2
+  exit 1
+}
+stripe_ready
+
+echo "== Running Playwright"
+status=0
+(cd frontend && npx playwright test "$@") || status=$?
+exit "$status"

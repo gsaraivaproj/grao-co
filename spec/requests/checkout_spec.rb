@@ -45,7 +45,7 @@ RSpec.describe "Checkout API" do
       expect(Order.last).to have_attributes(stripe_payment_intent_id: "pi_test_1", shipping_line2: nil, cart:)
     end
 
-    it "asks Stripe for the server's total, with an idempotency key tied to the order" do
+    it "asks Stripe for the server's total, keyed by the order's random token (ids repeat across databases)" do
       stub_create_payment_intent
 
       checkout
@@ -54,7 +54,19 @@ RSpec.describe "Checkout API" do
       expect(
         a_request(:post, "https://api.stripe.com/v1/payment_intents")
           .with(body: hash_including("amount" => "8290", "currency" => "eur", "metadata" => { "order_id" => order.id.to_s }),
-                headers: { "Idempotency-Key" => "order-#{order.id}-payment-intent" })
+                headers: { "Idempotency-Key" => "order-#{order.public_token}-payment-intent" })
+      ).to have_been_made.once
+    end
+
+    it "leaves the payment methods to the Stripe Dashboard (current API versions refuse payment_method_types)" do
+      stub_create_payment_intent
+
+      checkout
+
+      expect(
+        a_request(:post, "https://api.stripe.com/v1/payment_intents")
+          .with(body: hash_including("automatic_payment_methods" => { "enabled" => "true" }))
+          .with { |request| !request.body.include?("payment_method_types") }
       ).to have_been_made.once
     end
 
@@ -86,7 +98,7 @@ RSpec.describe "Checkout API" do
       expect(response).to have_http_status(:created)
       expect(
         a_request(:post, "https://api.stripe.com/v1/payment_intents")
-          .with(headers: { "Idempotency-Key" => "order-#{Order.last.id}-payment-intent" })
+          .with(headers: { "Idempotency-Key" => "order-#{Order.last.public_token}-payment-intent" })
       ).to have_been_made.twice
       expect(Order.last.stripe_payment_intent_id).to eq("pi_retried")
     end

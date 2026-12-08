@@ -98,7 +98,7 @@ describe('Checkout page', () => {
     expect(
       await screen.findByRole('heading', { name: 'Confirming your payment…' }),
     ).toBeInTheDocument()
-    expect(location()).toBe(`/orders/${order.token}`)
+    expect(location()).toBe(`/orders/${order.token}?redirect_status=succeeded`)
     expect(fakeStripe.confirmPayment).toHaveBeenCalledWith(
       expect.objectContaining({
         redirect: 'if_required',
@@ -129,7 +129,7 @@ describe('Checkout page', () => {
 
     await user.click(screen.getByRole('button', { name: 'Pay €33.90' }))
     await waitFor(() => {
-      expect(location()).toBe(`/orders/${order.token}`)
+      expect(location()).toBe(`/orders/${order.token}?redirect_status=succeeded`)
     })
   })
 

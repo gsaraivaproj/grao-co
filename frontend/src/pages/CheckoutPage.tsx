@@ -55,7 +55,8 @@ export function CheckoutPage() {
           order={order}
           clientSecret={started.payment.clientSecret}
           onPaid={() => {
-            void navigate(`/orders/${order.token}`, { replace: true })
+            // The same marker Stripe adds when it redirects back after a bank's page.
+            void navigate(`/orders/${order.token}?redirect_status=succeeded`, { replace: true })
           }}
         />
       </CheckoutLayout>

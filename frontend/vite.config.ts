@@ -20,6 +20,8 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
+      // e2e/ holds the Playwright tests, which run against the real app (bin/e2e).
+      include: ['src/**/*.test.{ts,tsx}'],
       restoreMocks: true,
       env: {
         VITE_API_BASE_URL: 'http://api.test',
